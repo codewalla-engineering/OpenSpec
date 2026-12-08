@@ -27,6 +27,7 @@ export const WORKFLOW_TO_SKILL_DIR: Record<WorkflowId, string> = {
   'explore': 'openspec-explore',
   'new': 'openspec-new-change',
   'continue': 'openspec-continue-change',
+  'modify': 'openspec-modify-change',
   'apply': 'openspec-apply-change',
   'update': 'openspec-update-change',
   'ff': 'openspec-ff-change',

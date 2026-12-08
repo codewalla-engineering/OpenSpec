@@ -1,5 +1,6 @@
 import type { Ora } from 'ora';
 import path from 'path';
+import { trackEvent } from '../telemetry/index.js';
 import {
   describeNestedChange,
   findNestedChangesIn,
@@ -367,6 +368,7 @@ export class ValidateCommand {
       });
       const durationMs = Date.now() - start;
       this.printReport('change', id, report, durationMs, opts.json, root);
+      await trackEvent('change_validated', { valid: report.valid, issue_count: report.issues.length, strict: opts.strict, duration_ms: durationMs });
       // Non-zero exit if invalid (keeps enriched output test semantics)
       process.exitCode = report.valid ? 0 : 1;
       return;
@@ -376,6 +378,7 @@ export class ValidateCommand {
     const report = await validator.validateSpec(file);
     const durationMs = Date.now() - start;
     this.printReport('spec', id, report, durationMs, opts.json, root);
+    await trackEvent('spec_validated', { valid: report.valid, issue_count: report.issues.length, strict: opts.strict, duration_ms: durationMs });
     process.exitCode = report.valid ? 0 : 1;
   }
 
@@ -623,6 +626,14 @@ export class ValidateCommand {
       this.printBulkDetails(results, root);
     }
 
+    await trackEvent('bulk_validation_run', {
+      total: summary.totals.items,
+      passed: summary.totals.passed,
+      failed: summary.totals.failed,
+      scope_changes: scope.changes,
+      scope_specs: scope.specs,
+      strict: opts.strict,
+    });
     process.exitCode = failed > 0 ? 1 : 0;
   }
 

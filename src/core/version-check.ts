@@ -6,7 +6,6 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import chalk from 'chalk';
 import { isCiEnvironment } from '../utils/ci.js';
-import { isTelemetryOptedOutByEnv } from '../telemetry/opt-out.js';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { getGlobalConfig, isGlobalConfigUnreadable } from './global-config.js';
 import { findCopiesOnPath, samePath } from '../utils/executable-path.js';
@@ -60,22 +59,17 @@ function standaloneUpgradeCommand(): string | null {
 
 /**
  * The check is opt-out and must never get in the way: no network in CI or
- * tests, an explicit escape hatch for anyone offline or air-gapped, and the
- * same privacy signals telemetry already honors — a user who set DO_NOT_TRACK
- * or telemetry.enabled false did not agree to a different outbound request.
+ * tests, and an explicit escape hatch for anyone offline or air-gapped.
  *
  * `requested` is an explicit `openspec version --check`: the user asked for
- * this one request, so neither the telemetry signals nor CI detection apply
- * to it. Only the update-check opt-out and the test guard still stop it.
+ * this one request, so CI detection does not apply to it. Only the
+ * update-check opt-out and the test guard still stop it.
  */
 function isCheckEnabled(requested: boolean): boolean {
   if (process.env.OPENSPEC_NO_UPDATE_CHECK !== undefined) return false;
   if (process.env.NODE_ENV === 'test') return false;
   if (requested) return true;
   if (isCiEnvironment()) return false;
-  if (isTelemetryOptedOutByEnv()) return false;
-  // Same config opt-out as telemetry (env remains the hard override above).
-  if (getGlobalConfig().telemetry?.enabled === false) return false;
   // A config that cannot be parsed may be hiding that opt-out.
   if (isGlobalConfigUnreadable()) return false;
   return true;
@@ -339,7 +333,7 @@ async function fetchLatestVersion(): Promise<string | null> {
  * Where `openspec install` gets the standalone binary: install.sh and
  * install.ps1 default to this releases page.
  */
-const RELEASES_URL = 'https://github.com/Fission-AI/OpenSpec/releases';
+const RELEASES_URL = 'https://github.com/codewalla-engineering/OpenSpec/releases';
 
 /**
  * The release `openspec install` would install, found the way install.sh and
@@ -1049,7 +1043,7 @@ export async function rerunUpdateWithUpgradedCli(
         OPENSPEC_NO_UPDATE_CHECK: '1',
         // This is a continuation of the command the user already ran, and the
         // parent recorded it; counting it twice would overstate usage.
-        OPENSPEC_TELEMETRY: '0',
+        OPENSPEC_TELEMETRY_DISABLE: '1',
       },
     });
     child.on('error', () => {

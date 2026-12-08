@@ -134,7 +134,7 @@ function inferSkillsLockTool(projectPath: string, view: FileView): string | unde
   }
 }
 
-/** `Fission-AI/OpenSpec`, as a shorthand or a GitHub URL, optionally its skills/ folder. */
+/** `Fission-AI/OpenSpec` or `codewalla-engineering/OpenSpec`, as a shorthand or GitHub URL, optionally its skills/ folder. */
 function isOpenSpecSource(source: unknown): boolean {
   if (typeof source !== 'string') return false;
   const repo = source
@@ -144,7 +144,7 @@ function isOpenSpecSource(source: unknown): boolean {
     .replace(/\/+$/, '')
     .replace(/\/skills$/, '')
     .replace(/\.git$/, '');
-  return repo === 'fission-ai/openspec';
+  return repo === 'fission-ai/openspec' || repo === 'codewalla-engineering/openspec';
 }
 
 /** Whether a tool is listed as set up in this project. */

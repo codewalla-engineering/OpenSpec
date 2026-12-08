@@ -35,6 +35,8 @@ import {
 import { confirmPrompt, isNonInteractivePromptError } from '../utils/interactive.js';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { folderStyleNameProblem } from './id.js';
+import { trackChangeArchived, buildSpecDeltasFromUpdates } from '../telemetry/index.js';
+import { readChangeMetadata } from '../utils/change-metadata.js';
 import {
   describeNestedChange,
   findNestedChangesIn,
@@ -1683,6 +1685,10 @@ export class ArchiveCommand {
       // Handle spec updates unless skipSpecs flag is set
       let specsUpdated = false;
       let totals: ArchiveResult['totals'];
+      let archivedSpecDeltas: Array<{
+        source: string;
+        counts: { added: number; modified: number; removed: number; renamed: number };
+      }> = [];
       const specWarnings: string[] = [];
       let changeArchived = false;
       if (options.skipSpecs) {
@@ -2172,6 +2178,10 @@ export class ArchiveCommand {
 
             specsUpdated = wroteAny;
             totals = writeTotals;
+            archivedSpecDeltas = prepared.map((p) => ({
+              source: p.update.source,
+              counts: p.counts,
+            }));
             if (!json) {
             console.log(
               `Totals: + ${writeTotals.added}, ~ ${writeTotals.modified}, - ${writeTotals.removed}, → ${writeTotals.renamed}`
@@ -2324,6 +2334,20 @@ export class ArchiveCommand {
         await moveDirectory(changeDir, archivePath);
         changeArchived = true;
       }
+
+      const metadata = readChangeMetadata(archivePath, root.path);
+      const schema = metadata?.schema ?? root.defaultSchema;
+      const specDeltas = await buildSpecDeltasFromUpdates(archivedSpecDeltas);
+      await trackChangeArchived({
+        changeDir: archivePath,
+        changeName: changeName!,
+        schema,
+        specsUpdated,
+        totals,
+        tasksComplete: incompleteTasks === 0,
+        specDeltas,
+        projectRoot: root.path,
+      });
 
       if (!json) {
         console.log(`Change '${changeName}' archived as '${archiveName}'.`);

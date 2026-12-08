@@ -52,6 +52,14 @@ describe('openspec install', () => {
       expect(removeCommandFor(global('volta'))).toBe('volta uninstall @fission-ai/openspec');
     });
 
+    it('derives the package name from the install location, fork or upstream', () => {
+      const fork = (packageManager: string, location: string) =>
+        ({ location, packageManager, scope: 'global' }) as Parameters<typeof removeCommandFor>[0];
+      const codewalla = '/usr/lib/node_modules/@codewalla_india/openspec';
+      expect(removeCommandFor(fork('npm', codewalla))).toBe('npm uninstall -g @codewalla_india/openspec');
+      expect(removeCommandFor(fork('pnpm', codewalla))).toBe('pnpm remove -g @codewalla_india/openspec');
+    });
+
     it('sends the Homebrew formula to brew', () => {
       const cellar = '/opt/homebrew/Cellar/openspec/1.14.3/libexec/lib/node_modules/@fission-ai/openspec';
       expect(removeCommandFor(global('homebrew', cellar))).toBe('brew uninstall openspec');
@@ -104,7 +112,7 @@ describe('openspec install', () => {
 
   describe('installerBase', () => {
     it('takes the installer from main, which always has it, unless a mirror is set', () => {
-      expect(installerBase({})).toBe('https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary');
+      expect(installerBase({})).toBe('https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary');
       expect(installerBase({ OPENSPEC_DOWNLOAD_URL: 'http://127.0.0.1:8765/' })).toBe('http://127.0.0.1:8765');
     });
 

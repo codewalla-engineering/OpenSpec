@@ -33,7 +33,7 @@ When the user asks for work, find the row that matches, then use that skill and 
 | The user wants to | Use |
 |---|---|
 | think an idea or problem through before deciding what to build | `openspec-explore` |
-| describe what to build and get the whole plan: proposal, specs, design, tasks | `openspec-propose` |
+| describe what to build and get the whole plan: proposal, specs, design, plan, tasks | `openspec-propose` |
 | start a change and write its plan one artifact at a time | `openspec-new-change` |
 | write the next artifact of a change | `openspec-continue-change` |
 | write every remaining artifact of a change at once | `openspec-ff-change` |

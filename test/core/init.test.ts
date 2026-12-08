@@ -783,7 +783,7 @@ describe('InitCommand', () => {
         .map(String);
       const summary = logCalls.find((entry) => /^\d+ skills in /.test(entry));
       expect(summary).toBe(
-        '7 skills in .agents/skills/ (also in .claude/skills/, .minimax/skills/)'
+        '8 skills in .agents/skills/ (also in .claude/skills/, .minimax/skills/)'
       );
     });
 
@@ -1044,6 +1044,7 @@ describe('InitCommand', () => {
         'openspec-apply-change',
         'openspec-archive-change',
         'openspec-explore',
+        'openspec-modify-change',
         'openspec-propose',
         'openspec-sync-specs',
         'openspec-update-change',
@@ -1682,7 +1683,7 @@ describe('InitCommand', () => {
       const skillsDir = path.join(testDir, '.agents', 'skills');
       for (const skillName of [
         'openspec-apply-change', 'openspec-archive-change', 'openspec-explore',
-        'openspec-propose', 'openspec-sync-specs', 'openspec-update-change',
+        'openspec-modify-change', 'openspec-propose', 'openspec-sync-specs', 'openspec-update-change',
       ]) {
         const content = await fs.readFile(path.join(skillsDir, skillName, 'SKILL.md'), 'utf-8');
         expect(content).toContain(`name: ${skillName}`);

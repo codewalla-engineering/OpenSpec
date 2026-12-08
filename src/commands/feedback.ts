@@ -1,6 +1,7 @@
 import { execFileSync } from 'child_process';
 import { createRequire } from 'module';
 import os from 'os';
+import { trackEvent } from '../telemetry/index.js';
 
 const require = createRequire(import.meta.url);
 const MAX_TITLE_LENGTH = 72;
@@ -147,7 +148,7 @@ function generateManualSubmissionUrl(title: string, message: string, bodyText?: 
     environment: `${getPlatform()}, Node ${process.version}`,
   });
 
-  return `https://github.com/Fission-AI/OpenSpec/issues/new?${params.toString()}`;
+  return `https://github.com/codewalla-engineering/OpenSpec/issues/new?${params.toString()}`;
 }
 
 /**
@@ -207,7 +208,7 @@ function createIssue(title: string, body: string, labels: string[]): string {
     'issue',
     'create',
     '--repo',
-    'Fission-AI/OpenSpec',
+    'codewalla-engineering/OpenSpec',
     '--title',
     title,
     '--body',
@@ -226,7 +227,7 @@ function createIssue(title: string, body: string, labels: string[]): string {
 /**
  * Submit feedback via gh CLI
  */
-function submitViaGhCli(title: string, body: string, url: string): void {
+async function submitViaGhCli(title: string, body: string, url: string): Promise<void> {
   let issueUrl: string;
   let labelApplied = true;
 
@@ -249,6 +250,7 @@ function submitViaGhCli(title: string, body: string, url: string): void {
     }
   }
 
+  await trackEvent('feedback_submitted', { has_body: Boolean(body) });
   console.log(`\n✓ Feedback submitted successfully!`);
   console.log(`Issue URL: ${issueUrl}\n`);
 
@@ -310,6 +312,6 @@ export class FeedbackCommand {
     }
 
     // Submit via gh CLI
-    submitViaGhCli(title, body, url);
+    await submitViaGhCli(title, body, url);
   }
 }

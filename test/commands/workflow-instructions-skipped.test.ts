@@ -95,7 +95,7 @@ describe('printInstructionsText for skip_specs changes', () => {
     vi.restoreAllMocks();
     const output = lines.join('\n');
 
-    expect(output).toContain('Progress: 1/3 artifacts complete (1 skipped)');
+    expect(output).toContain('Progress: 1/4 artifacts complete (1 skipped)');
     expect(output).toContain('[~] specs (skipped: change declares skip_specs)');
     expect(output).toContain('[x] proposal');
   });

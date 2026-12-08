@@ -179,3 +179,25 @@ The system SHALL skip Codex command-file generation while still allowing Codex s
 - **AND** command generation would otherwise be included by delivery mode
 - **THEN** the command generation step SHALL skip Codex command files
 - **AND** the Codex skill generation step SHALL remain valid
+
+### Requirement: Fork workflows use shared template rendering
+The `modify` workflow skill and command SHALL be authored once and rendered for both surfaces through upstream's shared template generation, and SHALL be registered in profile, skill-generation, tool-detection, and drift-detection tables alongside upstream workflows.
+
+#### Scenario: Modify generated for every tool
+- **WHEN** skills and commands are generated for any supported tool under the core profile
+- **THEN** `openspec-modify-change` and the modify command are produced
+
+#### Scenario: Drift detection recognizes modify
+- **WHEN** `openspec update` evaluates installed workflows
+- **THEN** a missing or outdated modify skill is detected and repaired
+
+### Requirement: Devin Desktop generation with legacy Windsurf alias
+Generated workflow artifacts SHALL use upstream's `devin` tool identity for Devin Desktop, while legacy `windsurf` input SHALL resolve to that identity where upstream provides the alias.
+
+#### Scenario: Devin target generation
+- **WHEN** commands or skills are generated for the `devin` tool
+- **THEN** they are written using upstream's Devin Desktop paths and formats
+
+#### Scenario: Windsurf alias resolution
+- **WHEN** a user requests generation with the legacy `windsurf` tool id
+- **THEN** the system resolves it to the Devin Desktop target rather than creating a separate obsolete Windsurf target

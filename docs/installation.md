@@ -7,18 +7,18 @@ OpenSpec is a single file. It needs no Node.js or anything else (on Alpine Linux
 macOS and Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary/install.ps1 | iex
+irm https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.ps1 | iex
 ```
 
 The installer picks the newest release whose files are all attached and the right file for your machine, checks it against the release's `SHA256SUMS`, and installs it to `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\openspec`, added to your user `PATH`). Set `OPENSPEC_INSTALL_DIR` to choose another folder, or `OPENSPEC_VERSION=v1.15.0` to pin a release. Prefer npm or another package manager? See [Package Managers](#package-managers).
 
-To install by hand, download your platform's file from the [latest release](https://github.com/Fission-AI/OpenSpec/releases/latest), rename it to `openspec` (`openspec.exe` on Windows), make it executable on macOS and Linux (`chmod +x openspec`), and put it on your `PATH`:
+To install by hand, download your platform's file from the [latest release](https://github.com/codewalla-engineering/OpenSpec/releases/latest), rename it to `openspec` (`openspec.exe` on Windows), make it executable on macOS and Linux (`chmod +x openspec`), and put it on your `PATH`:
 
 | Platform | File |
 |---|---|
@@ -48,8 +48,8 @@ order, and stop where a step tells you to stop.
    ask; never switch it to a different install method on your own. Otherwise install
    the standalone OpenSpec binary, which needs no Node.js. Show me the command
    for my OS and run it only once I confirm, then skip to step 3:
-     macOS / Linux:        curl -fsSL https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary/install.sh | sh
-     Windows (PowerShell): irm https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary/install.ps1 | iex
+     macOS / Linux:        curl -fsSL https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.sh | sh
+     Windows (PowerShell): irm https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.ps1 | iex
    If I'd rather use a package manager, or the installer fails, go to step 2.
 
 2. PACKAGE MANAGER (only if step 1 did not install it). Run `node --version`:
@@ -57,10 +57,10 @@ order, and stop where a step tells you to stop.
    stop — don't install Node, switch versions, or reconfigure my version
    manager for me. Otherwise use whichever package manager is already on my
    PATH, preferring npm:
-     npm install -g @fission-ai/openspec@latest
-     pnpm add -g @fission-ai/openspec@latest
-     bun add -g @fission-ai/openspec@latest
-     yarn global add @fission-ai/openspec@latest   (Yarn 1.x only)
+     npm install -g @codewalla_india/openspec@latest
+     pnpm add -g @codewalla_india/openspec@latest
+     bun add -g @codewalla_india/openspec@latest
+     yarn global add @codewalla_india/openspec@latest   (Yarn 1.x only)
    Don't pick based on this project's lockfile — a global install has nothing to
    do with how this repo's own dependencies are installed. If none of those four
    is available, stop and tell me — don't improvise an install. (If I'm on Nix,
@@ -123,19 +123,19 @@ Installing with a package manager needs **Node.js 22.20.0 or higher** (check wit
 ### npm
 
 ```bash
-npm install -g @fission-ai/openspec@latest
+npm install -g @codewalla_india/openspec@latest
 ```
 
 ### pnpm
 
 ```bash
-pnpm add -g @fission-ai/openspec@latest
+pnpm add -g @codewalla_india/openspec@latest
 ```
 
 ### yarn
 
 ```bash
-yarn global add @fission-ai/openspec@latest
+yarn global add @codewalla_india/openspec@latest
 ```
 
 Yarn 2 and later (Berry) removed the `global` command. On those versions, install OpenSpec with npm, pnpm, or bun instead — a global CLI doesn't need to share your project's package manager.
@@ -148,11 +148,11 @@ If that happens, you could try to change the @latest tag with the version, somet
 ```bash
 deno install --global \
   --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=edge.openspec.dev \
-  npm:@fission-ai/openspec@latest
+  npm:@codewalla_india/openspec@latest
 # or
 deno install --global \
   --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=edge.openspec.dev \
-  npm:@fission-ai/openspec@^1.3.1
+  npm:@codewalla_india/openspec@^1.3.1
 ```
 
 Note: If your subcommands launch external tools, like config edit, feedback, or workspace open, you may need a scoped --allow-run=<program>.
@@ -163,7 +163,7 @@ Bun can install OpenSpec globally, but OpenSpec currently runs on Node.js.
 You still need Node.js 22.20.0 or higher available on `PATH`.
 
 ```bash
-bun add -g @fission-ai/openspec@latest
+bun add -g @codewalla_india/openspec@latest
 ```
 
 ## Nix
@@ -171,16 +171,16 @@ bun add -g @fission-ai/openspec@latest
 Run OpenSpec directly without installation:
 
 ```bash
-nix run github:Fission-AI/OpenSpec -- init
+nix run github:codewalla-engineering/OpenSpec -- init
 ```
 
 Or add it to your profile:
 
 ```bash
-nix profile add github:Fission-AI/OpenSpec
+nix profile add github:codewalla-engineering/OpenSpec
 ```
 
-If `add` is unavailable, use `nix profile install github:Fission-AI/OpenSpec` instead.
+If `add` is unavailable, use `nix profile install github:codewalla-engineering/OpenSpec` instead.
 
 Or add to your development environment in `flake.nix`:
 
@@ -188,7 +188,7 @@ Or add to your development environment in `flake.nix`:
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    openspec.url = "github:Fission-AI/OpenSpec";
+    openspec.url = "github:codewalla-engineering/OpenSpec";
   };
 
   outputs = { nixpkgs, openspec, ... }: {
@@ -210,12 +210,12 @@ openspec --version
 Your settings and projects carry over; only the program changes.
 
 1. Run `openspec install`. It installs the standalone copy and prints the command that removes your old one.
-2. Run that command, for example `npm uninstall -g @fission-ai/openspec` (Homebrew: `brew uninstall openspec`). Until then the old copy keeps running first on your PATH.
+2. Run that command, for example `npm uninstall -g @codewalla_india/openspec` (Homebrew: `brew uninstall openspec`). Until then the old copy keeps running first on your PATH.
 3. In a new terminal, run `openspec version`. It should print `OpenSpec <version> (standalone)`. If it names a package manager, another copy is still on your PATH: `which -a openspec` (Windows: `where.exe openspec`) lists them.
 
 ## Updating
 
-Upgrade the CLI by running the [install command](#install) again (with a package manager: `npm install -g @fission-ai/openspec@latest` or its pnpm/yarn/bun equivalent). On Nix, run `nix profile upgrade OpenSpec` instead, because running the install command again keeps the installed version. Then refresh each project's generated files:
+Upgrade the CLI by running the [install command](#install) again (with a package manager: `npm install -g @codewalla_india/openspec@latest` or its pnpm/yarn/bun equivalent). On Nix, run `nix profile upgrade OpenSpec` instead, because running the install command again keeps the installed version. Then refresh each project's generated files:
 
 ```bash
 openspec update   # run inside each project
@@ -230,7 +230,7 @@ There's no `openspec uninstall` command, because OpenSpec is just one program pl
 **1. Remove the CLI.** Delete the file the installer put in place: `~/.local/bin/openspec`, or on Windows `%LOCALAPPDATA%\Programs\openspec\openspec.exe` (and that folder from your user `PATH`). If you installed with a package manager:
 
 ```bash
-npm uninstall -g @fission-ai/openspec   # or: pnpm rm -g / yarn global remove / bun rm -g
+npm uninstall -g @codewalla_india/openspec   # or: pnpm rm -g / yarn global remove / bun rm -g
 ```
 
 On Nix: `nix profile remove OpenSpec`.

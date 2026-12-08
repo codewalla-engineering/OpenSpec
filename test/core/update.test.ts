@@ -439,6 +439,7 @@ describe('UpdateCommand', () => {
             'openspec-apply-change',
             'openspec-archive-change',
             'openspec-explore',
+            'openspec-modify-change',
             'openspec-propose',
             'openspec-sync-specs',
             'openspec-update-change'
@@ -3591,7 +3592,7 @@ More user content after markers.
     it.each(['skills', 'commands', 'both'] as const)(
       'should repair an archive profile missing sync from a 1.x install with %s',
       async (surfaces) => {
-        const workflows = ['propose', 'explore', 'apply', 'archive'];
+        const workflows = ['propose', 'explore', 'modify', 'apply', 'archive'];
         setMockConfig({ featureFlags: {}, profile: 'custom', delivery: 'both', workflows });
 
         const archiveSkill = path.join(
@@ -3644,7 +3645,7 @@ More user content after markers.
         featureFlags: {},
         profile: 'custom',
         delivery: 'both',
-        workflows: ['propose', 'explore', 'apply', 'sync', 'archive'],
+        workflows: ['propose', 'explore', 'modify', 'apply', 'sync', 'archive'],
       });
 
       const initCommand = new InitCommand({ tools: 'claude', force: true });
@@ -3672,7 +3673,7 @@ More user content after markers.
         featureFlags: {},
         profile: 'custom',
         delivery: 'both',
-        workflows: ['propose', 'explore', 'apply', 'update', 'sync', 'archive', 'verify'],
+        workflows: ['propose', 'explore', 'modify', 'apply', 'update', 'sync', 'archive', 'verify'],
       });
 
       const initCommand = new InitCommand({ tools: 'claude', force: true });
@@ -3721,7 +3722,7 @@ More user content after markers.
         featureFlags: {},
         profile: 'custom',
         delivery: 'both',
-        workflows: ['propose', 'explore', 'apply', 'sync', 'archive'],
+        workflows: ['propose', 'explore', 'modify', 'apply', 'sync', 'archive'],
       });
 
       const initCommand = new InitCommand({ tools: 'claude', force: true });
@@ -3944,6 +3945,7 @@ More user content after markers.
         'openspec-apply-change',
         'openspec-archive-change',
         'openspec-explore',
+        'openspec-modify-change',
         'openspec-propose',
         'openspec-sync-specs',
         'openspec-update-change',

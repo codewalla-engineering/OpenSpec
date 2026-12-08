@@ -83,9 +83,9 @@ async function recordGlobalSkills(names: readonly string[], expected: ReadonlyMa
   const now = new Date().toISOString();
   for (const name of names) {
     lock.skills[name] = {
-      source: 'Fission-AI/OpenSpec',
+      source: 'codewalla-engineering/OpenSpec',
       sourceType: 'github',
-      sourceUrl: 'https://github.com/Fission-AI/OpenSpec.git',
+      sourceUrl: 'https://github.com/codewalla-engineering/OpenSpec.git',
       ref: `v${version}`,
       skillPath: `skills/${name}/SKILL.md`,
       skillFolderHash: skillFolderHash(expected.get(name)!),

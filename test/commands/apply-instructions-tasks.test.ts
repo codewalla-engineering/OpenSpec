@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { generateApplyInstructions } from '../../src/commands/workflow/instructions.js';
 import { getTaskProgressForChange } from '../../src/utils/task-progress.js';
+import { recordSpecDrivenComprehensionPass, VALID_PLAN_MD } from '../helpers/comprehension-pass.js';
 
 /**
  * The apply task list and task progress read the same tasks file, so they must
@@ -24,6 +25,7 @@ describe('generateApplyInstructions task list', () => {
       path.join(changeDir, 'specs', 'demo', 'spec.md'),
       '## ADDED Requirements\n\n### Requirement: Demo\nThe system SHALL demo.\n\n#### Scenario: Works\n- **WHEN** run\n- **THEN** works\n'
     );
+    fs.writeFileSync(path.join(changeDir, 'plan.md'), VALID_PLAN_MD);
   });
 
   afterEach(() => {
@@ -287,6 +289,7 @@ ${tracked ? '  tracks: checklist.md\n' : ''}`
     // because a line carries no text an agent could act on: hiding the row is
     // presentation, dropping it from the count would understate the work left.
     writeTasks('## 1. Implementation\n- [x] 1.1 Real task\n- [ ]   \n');
+    recordSpecDrivenComprehensionPass(changeDir);
 
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
     const listProgress = await getTaskProgressForChange(
@@ -335,6 +338,7 @@ ${tracked ? '  tracks: checklist.md\n' : ''}`
         '\n'
       )
     );
+    recordSpecDrivenComprehensionPass(changeDir);
 
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
     const listProgress = await getTaskProgressForChange(
@@ -355,6 +359,7 @@ ${tracked ? '  tracks: checklist.md\n' : ''}`
 
   it('does not call a change done while a bare checkbox is still unchecked', async () => {
     writeTasks('## 1. Implementation\n- [x] 1.1 Real task\n- [ ]\n');
+    recordSpecDrivenComprehensionPass(changeDir);
 
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
 

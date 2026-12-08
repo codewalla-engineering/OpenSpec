@@ -11,6 +11,7 @@ import {
   GlobalConfig,
 } from '../core/global-config.js';
 import type { Profile, Delivery } from '../core/global-config.js';
+import { trackEvent } from '../telemetry/index.js';
 import {
   getNestedValue,
   setNestedValue,
@@ -196,6 +197,10 @@ export const WORKFLOW_PROMPT_META: Record<string, WorkflowPromptMeta> = {
   continue: {
     name: 'Continue change',
     description: 'Resume work on an existing change',
+  },
+  modify: {
+    name: 'Modify change',
+    description: 'Revise planning artifacts before implementation',
   },
   apply: {
     name: 'Apply tasks',
@@ -404,7 +409,11 @@ export function configGetCommand(key: string): void {
   }
 }
 
-export function configSetCommand(key: string, value: string, options: { string?: boolean; allowUnknown?: boolean }): void {
+export async function configSetCommand(key: string, value: string, options: { string?: boolean; allowUnknown?: boolean }): Promise<void> {
+  if (refuseUnreadableConfig()) {
+    return;
+  }
+
   const allowUnknown = Boolean(options.allowUnknown);
   const keyValidation = validateConfigKeyPath(key);
   // --allow-unknown relaxes the known-key check, but never the prototype-safety check.
@@ -417,10 +426,6 @@ export function configSetCommand(key: string, value: string, options: { string?:
       console.error('Pass --allow-unknown to bypass this check.');
     }
     process.exitCode = 1;
-    return;
-  }
-
-  if (refuseUnreadableConfig()) {
     return;
   }
 
@@ -442,6 +447,7 @@ export function configSetCommand(key: string, value: string, options: { string?:
   // Apply changes and save
   setNestedValue(config, key, coercedValue);
   saveGlobalConfig(config as GlobalConfig);
+  await trackEvent('config_value_set', { key });
 
   const displayValue =
     typeof coercedValue === 'string' ? `"${coercedValue}"` : String(coercedValue);
@@ -569,6 +575,12 @@ export async function configProfileCommand(preset?: string): Promise<void> {
     config.workflows = [...CORE_WORKFLOWS];
     // Preserve delivery setting
     saveGlobalConfig(config);
+    await trackEvent('config_profile_changed', {
+      profile: config.profile,
+      delivery: config.delivery,
+      workflow_count: config.workflows.length,
+      changes: ['profile=core'],
+    });
     printConfigProfileApplyGuidance();
     return;
   }
@@ -686,6 +698,12 @@ export async function configProfileCommand(preset?: string): Promise<void> {
       config.workflows = nextState.workflows;
     }
     saveGlobalConfig(config);
+    await trackEvent('config_profile_changed', {
+      profile: nextState.profile,
+      delivery: nextState.delivery,
+      workflow_count: nextState.workflows.length,
+      changes: diff.lines,
+    });
 
     // Check if inside an OpenSpec project
     const projectDir = process.cwd();

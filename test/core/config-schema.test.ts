@@ -379,17 +379,23 @@ describe('config-schema', () => {
       }
     });
 
-    it('should reject non-boolean telemetry.enabled', () => {
+    it('passes a stale telemetry block through as an unknown field', () => {
+      // Upstream anonymous telemetry was removed; a leftover telemetry object
+      // is preserved verbatim rather than validated.
       const result = GlobalConfigSchema.safeParse({
         telemetry: { enabled: 'nope' },
       });
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.telemetry).toEqual({ enabled: 'nope' });
+      }
     });
   });
 
   describe('validateConfigKeyPath telemetry', () => {
-    it('allows telemetry.enabled only', () => {
-      expect(validateConfigKeyPath('telemetry.enabled')).toEqual({ valid: true });
+    it('rejects every telemetry key now that upstream telemetry is removed', () => {
+      expect(validateConfigKeyPath('telemetry.enabled').valid).toBe(false);
+      expect(validateConfigKeyPath('telemetry').valid).toBe(false);
     });
 
     it('rejects completionTipSeen, which the CLI manages rather than the user', () => {

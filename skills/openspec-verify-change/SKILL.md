@@ -11,7 +11,7 @@ metadata:
 
 Verify that an implementation matches the change artifacts (specs, tasks, design).
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `modify`, `quiz`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
 
 **Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected, since the store is then the root) and read `root`. A root object means the project is set up. `"root": null` means it is not - there is no `openspec/` directory here, and a write such as `openspec new change` would create one as a side effect. The command also exits non-zero, which is that answer rather than a broken CLI, so read the JSON instead of retrying or working around it.
 
@@ -161,7 +161,38 @@ In both branches, never create the root as a side effect: do not run `openspec i
      - Add SUGGESTION: "Code pattern deviation: <details>"
      - Recommendation: "Consider following project pattern: <example>"
 
-8. **Generate Verification Report**
+8. **Browser verification (Playwright)**
+
+   After codebase analysis (steps 5–7), assess if the change touches UI or web pages:
+   - proposal.md or tasks.md mentions pages, components, screens, UI, CSS, visual, layout
+
+   **If yes, use the Playwright MCP:**
+
+   **a. Check for a running dev server**
+   - Scan package.json `scripts` for: `dev`, `start`, `preview`, `serve`
+   - Check if localhost is reachable (common ports: 3000, 3001, 5173, 8080)
+   - If a URL is available, announce it. If not, note "No dev server detected — skipping visual verification."
+
+   **b. If dev server is reachable:**
+   - Use `browser_navigate` to open the affected page(s) identified from the change
+   - Use `browser_take_screenshot` to capture the current visual state
+   - Use `browser_snapshot` to get the accessibility tree and verify key elements
+   - Use `browser_console_messages` to check for JS errors introduced by this change
+   - If network requests are relevant: `browser_network_requests` to spot regressions
+
+   **c. Playwright test files**
+   Search the project for:
+   - `**/*.spec.ts`, `**/*.e2e.ts`, `**/playwright/**/*.ts`, `**/e2e/**/*.ts`
+   If test files related to the changed pages/components are found:
+   - List them
+   - If the user asks you to run them, execute and report pass/fail inline
+
+   **If no dev server is reachable:**
+   Add a SUGGESTION to the report: "Start dev server and re-run openspec-verify-change for visual confirmation."
+
+   Include browser results in the verification report (step 9).
+
+9. **Generate Verification Report**
 
    **Summary Scorecard**:
    ```markdown
@@ -173,6 +204,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    | Completeness | X/Y tasks, N reqs|
    | Correctness  | M/N reqs covered |
    | Coherence    | Followed/Issues  |
+   | Browser      | Screenshot / Playwright tests (or skipped) |
    ```
 
    In each Status cell, report the results of checks that ran and `Not verified (<reason>)` for every skipped check. If all checks in a dimension were skipped, start the cell with `Not verified`. Never score a skipped check as passing. Treat every not verified or partially verified check as skipped in the final assessment. Count only ADDED and MODIFIED requirements in N, and report REMOVED and RENAMED requirements separately (for example, "1 removal confirmed, 1 rename verified", or "1 removal not verified (baseline unavailable)"). For a change that only removes or renames requirements, the Correctness cell reads `Not applicable (no ADDED or MODIFIED requirements)`.

@@ -130,38 +130,6 @@ describe('config command integration', () => {
     expect(getGlobalConfig().defaultStore).toBeUndefined();
   });
 
-  it('should set, get, and unset telemetry.enabled without wiping identity fields', async () => {
-    const { getGlobalConfigDir, getGlobalConfig } = await import('../../src/core/global-config.js');
-    const configDir = getGlobalConfigDir();
-    fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(configDir, 'config.json'),
-      JSON.stringify({
-        featureFlags: {},
-        profile: 'core',
-        delivery: 'both',
-        telemetry: { anonymousId: 'keep-id', noticeSeen: true },
-      })
-    );
-
-    await runConfigCommand(['set', 'telemetry.enabled', 'false']);
-    expect(consoleLogSpy).toHaveBeenCalledWith('Set telemetry.enabled = false');
-    expect(getGlobalConfig().telemetry).toEqual({
-      anonymousId: 'keep-id',
-      noticeSeen: true,
-      enabled: false,
-    });
-
-    await runConfigCommand(['get', 'telemetry.enabled']);
-    expect(consoleLogSpy).toHaveBeenCalledWith('false');
-
-    await runConfigCommand(['unset', 'telemetry.enabled']);
-    expect(getGlobalConfig().telemetry).toEqual({
-      anonymousId: 'keep-id',
-      noticeSeen: true,
-    });
-  });
-
   it('should reject unknown nested telemetry keys without --allow-unknown', async () => {
     const previousExitCode = process.exitCode;
     process.exitCode = undefined;
@@ -285,9 +253,9 @@ describe('config key validation', () => {
     expect(validateConfigKeyPath('defaultStore.nested').valid).toBe(false);
   });
 
-  it('allows telemetry.enabled', async () => {
+  it('rejects telemetry.enabled now that upstream telemetry is removed', async () => {
     const { validateConfigKeyPath } = await import('../../src/core/config-schema.js');
-    expect(validateConfigKeyPath('telemetry.enabled').valid).toBe(true);
+    expect(validateConfigKeyPath('telemetry.enabled').valid).toBe(false);
   });
 
   it('rejects bare telemetry key', async () => {
@@ -335,7 +303,7 @@ describe('config profile command', () => {
     const result = getGlobalConfig();
     expect(result.profile).toBe('core');
     expect(result.delivery).toBe('skills'); // preserved
-    expect(result.workflows).toEqual(['propose', 'explore', 'apply', 'update', 'sync', 'archive']);
+    expect(result.workflows).toEqual([...CORE_WORKFLOWS]);
   });
 
   it('custom workflow selection should set profile to custom', async () => {

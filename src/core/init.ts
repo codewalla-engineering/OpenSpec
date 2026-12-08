@@ -34,6 +34,7 @@ import {
 } from './config.js';
 import { PALETTE } from './styles/palette.js';
 import { isInteractive } from '../utils/interactive.js';
+import { setupTelemetryIdentity } from '../telemetry/index.js';
 import { serializeConfig } from './config-prompts.js';
 import {
   detectLegacyArtifacts,
@@ -260,6 +261,9 @@ export class InitCommand {
       const { showWelcomeScreen } = await import('../ui/welcome-screen.js');
       await showWelcomeScreen(this.getActiveWorkflows(), { animate: this.animation });
     }
+
+    await setupTelemetryIdentity({ interactive: canPrompt });
+
     const toolStates = getToolStates(projectPath);
 
     // Get tool selection (pass detected tools for pre-selection)
@@ -1527,8 +1531,8 @@ export class InitCommand {
 
     // Links
     console.log();
-    console.log(`Learn more: ${chalk.cyan('https://github.com/Fission-AI/OpenSpec')}`);
-    console.log(`Feedback:   ${chalk.cyan('https://github.com/Fission-AI/OpenSpec/issues')}`);
+    console.log(`Learn more: ${chalk.cyan('https://github.com/codewalla-engineering/OpenSpec')}`);
+    console.log(`Feedback:   ${chalk.cyan('https://github.com/codewalla-engineering/OpenSpec/issues')}`);
 
     // Restart instruction for successfully configured IDE/editor-resident tools
     // with a supported surface under the active delivery. The rule and wording live in

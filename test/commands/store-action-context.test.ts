@@ -145,7 +145,7 @@ describe('status actionContext for store-selected roots (#2013)', () => {
     expect(JSON.stringify(context)).toBe(JSON.stringify({
       mode: 'repo-local',
       sourceOfTruth: 'repo',
-      planningArtifacts: ['proposal', 'specs', 'design', 'tasks'],
+      planningArtifacts: ['proposal', 'specs', 'design', 'plan', 'tasks'],
       linkedContext: [],
       allowedEditRoots: [repo],
       requiresAffectedAreaSelection: false,

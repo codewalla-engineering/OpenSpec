@@ -99,7 +99,7 @@ describe('status --all', () => {
     expect(entry.schemaName).toBe('spec-driven');
     expect(entry.isComplete).toBe(false);
     expect(Array.isArray(entry.artifacts)).toBe(true);
-    expect(entry.artifacts).toHaveLength(4);
+    expect(entry.artifacts).toHaveLength(5);
     expect(Array.isArray(entry.nextSteps)).toBe(true);
     expect(entry.actionContext).toBeDefined();
     expect(entry.artifactPaths).toBeDefined();
@@ -188,7 +188,7 @@ describe('status --all', () => {
 
     const good = json.changes.find((c: any) => c.changeName === 'good-change');
     expect(good.schemaName).toBe('spec-driven');
-    expect(good.artifacts).toHaveLength(4);
+    expect(good.artifacts).toHaveLength(5);
   });
 
   it('prints one text block per change with --all', async () => {
@@ -199,8 +199,8 @@ describe('status --all', () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Change: first-change');
     expect(result.stdout).toContain('Change: second-change');
-    expect(result.stdout).toContain('1/4 artifacts complete');
-    expect(result.stdout).toContain('2/4 artifacts complete');
+    expect(result.stdout).toContain('1/5 artifacts complete');
+    expect(result.stdout).toContain('2/5 artifacts complete');
   });
 
   it('gives every change in the sweep its own next-step line', async () => {
@@ -246,7 +246,7 @@ describe('status --all', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('✗ broken-change:');
     expect(result.stdout).toContain('Change: good-change');
-    expect(result.stdout).toContain('2/4 artifacts complete');
+    expect(result.stdout).toContain('2/5 artifacts complete');
   });
 
   describe('a namespace folder holding nested changes (#1846)', () => {

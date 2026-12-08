@@ -5,8 +5,18 @@
  * templates file into workflow-focused modules.
  */
 import type { SkillTemplate, CommandTemplate } from '../types.js';
+import {
+  ATLASSIAN_ENRICHMENT_GUIDANCE,
+  CONTEXT7_LOOKUP_GUIDANCE,
+  PLAYWRIGHT_APPLY_GUARDRAIL,
+} from './mcp-guidance.js';
+import {
+  COMPREHENSION_APPLY_GUARDRAIL,
+  COMPREHENSION_QUIZ_GUIDANCE,
+} from './comprehension-guidance.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
+import { PROMPT_SELECT_CHANGE } from './user-prompt-guidance.js';
 
 const BLOCKED_STATE_HANDOFF =
   'show the missing artifacts and the recovery step from the CLI’s `instruction` field. Keep the selected store on any follow-up command.';
@@ -40,7 +50,7 @@ ${PROJECT_ROOT_GUARD}
    If a name is provided, use it. Otherwise:
    - Infer from conversation context if the user mentioned a change
    - Auto-select if only one active change exists
-   - If ambiguous, run \`openspec list --json\` to get available changes and ask the user to select one
+   - If ambiguous, ${PROMPT_SELECT_CHANGE}
 
    Always announce: "Using change: <name>" and how to override (e.g., \`/opsx:apply <other>\`).
 
@@ -67,14 +77,17 @@ ${PROJECT_ROOT_GUARD}
    - Optional \`context\`: current required project instruction input from the selected root
    - Optional \`operationGuidance\`: current advisory guidance for apply
    - \`missingArtifacts\` (when present): required artifact ids with no output
+   - \`missingComprehension\` (when present): the comprehension quiz gate is unsatisfied
+   - Optional \`comprehension\` (\`required\`, \`passed\`, \`thresholdPercent\`, \`questionCount\`, \`questionAllocation\`, \`optionsPerQuestion\`): quiz gate state from the CLI
    - Optional \`lifecycle\` (\`before\`, \`completed\`, \`handling\`) or \`lifecycleError\`: project lifecycle actions for this run. Older CLIs omit both. When both are absent, skip every lifecycle step below.
 
    **Handle states:**
-   - If \`state: "blocked"\`: show the message and pause implementation. Skip lifecycle actions.
-     - If \`missingArtifacts\` is non-empty: ${BLOCKED_STATE_HANDOFF}
-     - Otherwise, follow the CLI instruction to create or repair the schema-configured tracking file from existing planning artifacts. Do not assume another artifact is ready or start implementation while blocked.
+   - If \`state: "blocked"\` and \`missingArtifacts\`: ${BLOCKED_STATE_HANDOFF}
+   - If \`state: "blocked"\` and \`missingComprehension\`: proceed to step 4 (comprehension quiz) — do NOT implement
+   - If \`state: "blocked"\` (otherwise): show the message and pause implementation. Skip lifecycle actions.
+     - Follow the CLI instruction to create or repair the schema-configured tracking file from existing planning artifacts. Do not assume another artifact is ready or start implementation while blocked.
    - If \`state: "all_done"\`: report that all tracked tasks are complete and suggest review or verification as appropriate before archiving. Skip \`lifecycle.before\`. If \`lifecycle.completed\` is present, read every \`contextFiles\` path first, then handle it following \`lifecycle.handling\`. If \`lifecycleError\` is present, report it and finish.
-   - Otherwise: proceed to implementation
+   - If \`state: "ready"\`: proceed to step 5
 
    Treat \`context\` as a required prompt-level input. Read and consider it, and
    apply relevant project facts, conventions, and constraints while implementing.
@@ -91,11 +104,15 @@ ${PROJECT_ROOT_GUARD}
    conflicts with those controlling inputs, do not follow it and explain why.
    These are prompt-level behavior contracts, not enforceable checks.
 
-4. **Read context files**
+${ATLASSIAN_ENRICHMENT_GUIDANCE}
 
-   Read every file path listed under \`contextFiles\` from the apply instructions output.
+${COMPREHENSION_QUIZ_GUIDANCE}
+
+5. **Read context files**
+
+   After comprehension is passed (or not required), read every file path listed under \`contextFiles\` from the apply instructions output.
    The files depend on the schema being used:
-   - **spec-driven**: proposal, specs, design, tasks
+   - **spec-driven**: proposal, specs, design, plan, tasks
    - Other schemas: follow the contextFiles from CLI output
 
    Do not copy \`context\` or \`operationGuidance\` verbatim into implementation
@@ -105,7 +122,7 @@ ${PROJECT_ROOT_GUARD}
    - If \`lifecycleError\` is present: report its \`issues\` and \`fix\`, and stop before editing anything.
    - If \`lifecycle.before\` is present: handle it following \`lifecycle.handling\`.
 
-5. **Show current progress**
+6. **Show current progress**
 
    Display:
    - Schema being used
@@ -113,10 +130,13 @@ ${PROJECT_ROOT_GUARD}
    - Remaining tasks overview
    - Dynamic instruction from CLI
 
-6. **Implement tasks (loop until done or blocked)**
+7. **Implement tasks (loop until done or blocked)**
 
    For each pending task:
    - Show which task is being worked on
+
+${CONTEXT7_LOOKUP_GUIDANCE}
+
    - Make the code changes required
    - Keep changes minimal and focused
    - Before editing, confirm the checkbox at the returned \`sourcePath\` and \`line\` still matches the task description; if it does not, rerun the apply instructions and use the refreshed location
@@ -126,6 +146,8 @@ ${PROJECT_ROOT_GUARD}
 
    Ignore \`lifecycle\` and \`lifecycleError\` on these reruns. Lifecycle actions come only from the Step 3 read.
 
+   **After editing artifacts:** run \`openspec status --change "<name>" --json\` so revision tracking records content changes.
+
    **Pause if:**
    - Task is unclear → ask for clarification
    - Implementation reveals a design issue → suggest updating artifacts
@@ -133,7 +155,7 @@ ${PROJECT_ROOT_GUARD}
    - Error or blocker encountered → report and wait for guidance
    - User interrupts
 
-7. **On completion or pause, show status**
+8. **On completion or pause, show status**
 
    Display:
    - Tasks completed this session
@@ -213,6 +235,8 @@ What would you like to do?
 - Take lifecycle actions only from the Step 3 read, never from \`openspec lifecycle actions\`
 - Handle \`lifecycle.before\` once before edits and \`lifecycle.completed\` once when Apply finishes implementing (\`state: "all_done"\` on tracked schemas, or after finishing without pausing on schemas without task tracking), never when blocked or paused
 - What an action does, including pausing for input, comes from its own \`instructions\`
+${COMPREHENSION_APPLY_GUARDRAIL}
+${PLAYWRIGHT_APPLY_GUARDRAIL}
 
 **Fluid Workflow Integration**
 

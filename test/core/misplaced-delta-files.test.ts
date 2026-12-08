@@ -316,6 +316,7 @@ describe('instructions apply with an unread delta file', () => {
     changeDir = path.join(tempDir, 'openspec', 'changes', 'my-change');
     await write(changeDir, ['.openspec.yaml'], 'schema: spec-driven\n');
     await write(changeDir, ['proposal.md'], '## Why\nx\n');
+    await write(changeDir, ['plan.md'], '## Code Map\nx\n## Implementation Order\nx\n## Test Plan\nx\n## Risks\nx\n## Done Definition\nx\n');
     await write(changeDir, ['tasks.md'], '## 1. Implementation\n- [x] 1.1 Write the code\n');
   });
 
@@ -389,6 +390,7 @@ describe('end to end: a delta written as specs/<capability>.md', () => {
       '# Add login\n\n## Why\nUsers need to sign in so that their data is private to them and auditable.\n\n## What Changes\n- **user-auth**: adds login\n'
     );
     await write(dir, ['design.md'], '# Design\n\nSession cookies.\n');
+    await write(dir, ['plan.md'], '# Plan\n\n## Code Map\nLogin flow.\n## Implementation Order\n1. Login\n## Test Plan\nManual\n## Risks\nNone\n## Done Definition\nWorks\n');
     await write(dir, ['tasks.md'], '## 1. Work\n- [x] 1.1 Implement login\n');
     await write(dir, ['specs', ...deltaPath], DELTA);
     const mainSpec = path.join(project, 'openspec', 'specs', 'user-auth', 'spec.md');

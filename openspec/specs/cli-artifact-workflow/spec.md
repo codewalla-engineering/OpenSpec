@@ -381,3 +381,32 @@ The system SHALL include current project context and apply operation guidance as
 - **WHEN** config has no non-empty context or apply guidance
 - **THEN** apply output omits both optional fields
 - **AND** otherwise matches existing apply behavior
+
+### Requirement: Comprehension gate in apply instructions
+Apply instructions SHALL report `state: "blocked"` with `missingComprehension: true` and a `comprehension` object (`required`, `passed`, `thresholdPercent`, `questionCount`, `questionAllocation`, `optionsPerQuestion`) until a comprehension pass is recorded, in addition to upstream's blocked states, lifecycle fields, and project-root behavior.
+
+#### Scenario: Gate blocks implementation
+- **WHEN** `openspec instructions apply --json` runs for a change without a recorded pass
+- **THEN** `state` is `blocked`, `missingComprehension` is true, and no implementation is permitted
+
+#### Scenario: Gate coexists with lifecycle
+- **WHEN** a pass is recorded and lifecycle actions are configured
+- **THEN** apply instructions return `ready` with `lifecycle` fields intact
+
+### Requirement: Apply templates include comprehension guidance
+The apply skill and command templates, rendered through upstream's shared apply instructions, SHALL include the comprehension quiz step and guardrails (human answers every question, agents never self-record a pass) on every supported tool surface without truncation.
+
+#### Scenario: Guidance present on all surfaces
+- **WHEN** apply skills and commands are generated for any supported tool
+- **THEN** each contains the comprehension quiz step and the human-answers guardrail
+
+### Requirement: Human-only pass recording preserved
+Recording a comprehension pass via `openspec instructions apply --record-comprehension-pass` or `openspec quiz --record-pass` SHALL be rejected with `comprehension_pass_must_be_human` when the detected caller is `devin`, `cursor-agent`, or `ci`.
+
+#### Scenario: Agent caller rejected
+- **WHEN** the record command runs with `DEVIN_*` environment markers
+- **THEN** it exits 1 with `comprehension_pass_must_be_human` and attempt counters are unchanged
+
+#### Scenario: Pass invalidated by artifact edits
+- **WHEN** delta specs, `plan.md`, or `tasks.md` change after a pass
+- **THEN** apply instructions require the quiz again

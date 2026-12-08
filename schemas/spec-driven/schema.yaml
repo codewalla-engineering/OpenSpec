@@ -1,6 +1,6 @@
 name: spec-driven
 version: 1
-description: Default OpenSpec workflow - proposal → specs → design → tasks
+description: Default OpenSpec workflow - proposal → specs → design → plan → tasks
 artifacts:
   - id: proposal
     generates: proposal.md
@@ -15,7 +15,12 @@ artifacts:
       - **Capabilities**: Identify which specs will be created or modified:
         - **New Capabilities**: List capabilities being introduced. Each becomes a new `specs/<capability-path>/spec.md`. Name each capability for a durable system behavior (for example, `user-auth`), not the work in this change (for example, `add-login-endpoint`). Choose a cohesive boundary that can own related requirements as the system evolves; avoid broad catch-all capabilities. Use kebab-case for path segments you introduce (e.g., `user-auth` or `identity/user-auth`) and follow the project's existing spec organization.
         - **Modified Capabilities**: List existing capabilities whose REQUIREMENTS are changing. Only include if spec-level behavior changes (not just implementation details). Each needs a delta spec file. Use the exact existing path under `openspec/specs/`. Leave empty if no requirement changes.
-      - **Impact**: Affected code, APIs, dependencies, or systems.
+      - **Impact**: Affected code, APIs, dependencies, or systems. If importing from
+        Jira, record ticket key(s) here (e.g., `Jira: CW-1234`) for traceability.
+
+      When importing from Jira: name capabilities by behavioral domain (e.g., `ui`,
+      `user-auth`), not by ticket key. Reference the ticket in Impact, not in
+      capability names.
 
       IMPORTANT: The Capabilities section is critical. It creates the contract between
       proposal and specs phases. Research existing specs before filling this in:
@@ -44,7 +49,7 @@ artifacts:
       Keep it concise (1-2 pages). Focus on the "why" not the "how" -
       implementation details belong in design.md.
 
-      This is the foundation - specs, design, and tasks all build on this.
+      This is the foundation - specs, design, plan, and tasks all build on this.
     requires: []
 
   - id: specs
@@ -92,6 +97,9 @@ artifacts:
       sets `skip_specs: true` (no spec-level behavior change) - `openspec validate`
       rejects a zero-delta change without that marker. If the proposal lists no
       capabilities and `skip_specs` is not set, revisit the proposal first.
+
+      When Jira acceptance criteria exist: translate them into requirements under the
+      capability folders listed in the proposal. Never create specs/<ticket-key>/.
 
       Delta operations (use ## headers):
       - **ADDED Requirements**: New capabilities
@@ -196,6 +204,26 @@ artifacts:
     requires:
       - proposal
 
+  - id: plan
+    generates: plan.md
+    description: File-level implementation plan with code map
+    template: plan.md
+    instruction: |
+      Create a concrete implementation plan from design and specs.
+
+      Sections:
+      - **Code map**: Files to create, modify, or delete
+      - **Implementation order**: Sequenced steps at file/module level
+      - **Test plan**: How to verify the change
+      - **Risks**: Known risks with mitigations ([Risk] → Mitigation)
+      - **Done definition**: Objective criteria for completion
+
+      Do NOT restate behavioral requirements — link to specs.
+      Do NOT duplicate design decisions — reference design.md.
+    requires:
+      - specs
+      - design
+
   - id: tasks
     generates: tasks.md
     description: Implementation checklist with trackable tasks
@@ -260,13 +288,16 @@ artifacts:
       - Verify the archived result.
       ```
 
-      Reference specs for what needs to be built, design for how to build it.
+      Derive tasks from plan.md code map. Reference specs for what to build,
+      design for architectural decisions, and plan for file-level targets.
+      Include file/module references where helpful.
     requires:
       - specs
       - design
+      - plan
 
 apply:
-  requires: [tasks]
+  requires: [plan, tasks]
   tracks: tasks.md
   instruction: |
     Read context files, work through pending tasks, mark complete as you go.

@@ -5,6 +5,7 @@ import * as path from 'node:path';
 
 import { getGlobalDataDir, registerStore } from '../../src/core/index.js';
 import { runCLI } from '../helpers/run-cli.js';
+import { VALID_PLAN_MD } from '../helpers/comprehension-pass.js';
 import { createOpenSpecRoot, writeSpec } from '../helpers/openspec-fixtures.js';
 import { cleanupTempPath } from '../helpers/temp-cleanup.js';
 
@@ -156,13 +157,15 @@ describe('capstone persona journeys (6.1)', () => {
         target,
         artifact.id === 'specs'
           ? '## ADDED Requirements\n\n### Requirement: Rate limits\nThe API SHALL rate-limit.\n\n#### Scenario: Limit hit\n- **WHEN** the limit is exceeded\n- **THEN** requests are rejected\n'
-          : `# ${artifact.id}\n\nDone.\n`
+          : artifact.id === 'plan'
+            ? VALID_PLAN_MD
+            : `# ${artifact.id}\n\nDone.\n`
       );
     }
 
     // Everything written landed inside the store's change dir.
     const writtenArtifacts = fs.readdirSync(changeDir).sort();
-    expect(writtenArtifacts).toEqual(['.openspec.yaml', 'design.md', 'proposal.md', 'specs', 'tasks.md']);
+    expect(writtenArtifacts).toEqual(['.openspec-telemetry.yaml', '.openspec.yaml', 'design.md', 'plan.md', 'proposal.md', 'specs', 'tasks.md']);
 
     // Archive completes the lifecycle, still without --store.
     const archived = await runCLI(

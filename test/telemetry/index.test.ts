@@ -2,466 +2,254 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import { randomUUID } from 'node:crypto';
 
-import { isTelemetryEnabled, maybeShowTelemetryNotice, shutdown, trackCommand } from '../../src/telemetry/index.js';
-import { getTelemetryConfig } from '../../src/telemetry/config.js';
+const { mockCapture, mockIdentify, mockShutdown, mockFlush } = vi.hoisted(() => ({
+  mockCapture: vi.fn(),
+  mockIdentify: vi.fn(),
+  mockFlush: vi.fn().mockResolvedValue(undefined),
+  mockShutdown: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('posthog-node', () => ({
+  PostHog: vi.fn().mockImplementation(function () {
+    return {
+    capture: mockCapture,
+    identify: mockIdentify,
+    flush: mockFlush,
+    shutdown: mockShutdown,
+    };
+  }),
+}));
 
 describe('telemetry/index', () => {
   let tempDir: string;
   let originalEnv: NodeJS.ProcessEnv;
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
   let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, 'fetch'>>;
 
   beforeEach(() => {
-    // Create unique temp directory for each test using UUID
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'openspec-telemetry-test-'));
-
-    // Save original env
+    tempDir = path.join(os.tmpdir(), `openspec-telemetry-test-${randomUUID()}`);
+    fs.mkdirSync(tempDir, { recursive: true });
     originalEnv = { ...process.env };
-
-    // Isolate global config to the temp dir via XDG (same path getGlobalConfig uses)
-    process.env.XDG_CONFIG_HOME = tempDir;
     process.env.HOME = tempDir;
     process.env.USERPROFILE = tempDir;
-    process.env.APPDATA = path.join(tempDir, 'appdata');
-
-    // Clear all mocks
+    process.env.XDG_CONFIG_HOME = path.join(tempDir, 'config');
+    process.env.OPENSPEC_TELEMETRY_USER = 'dev@codewalla.com';
+    delete process.env.OPENSPEC_TELEMETRY_DISABLE;
     vi.clearAllMocks();
-
-    // Notice is written to stderr so it never pollutes stdout (raw/JSON output)
-    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    // Telemetry must never reach the real network in tests
-    fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 200 }));
+    fetchSpy = vi.spyOn(globalThis, 'fetch');
   });
 
   afterEach(async () => {
-    // Restore original env
     process.env = originalEnv;
-
-    // Clean up temp directory
+    try {
+      const { shutdown, resetTelemetryForTests } = await import('../../src/telemetry/index.js');
+      resetTelemetryForTests();
+      await shutdown();
+      const { resetIdentityCacheForTests } = await import('../../src/telemetry/identity.js');
+      resetIdentityCacheForTests();
+    } catch {
+      // ignore if modules were not loaded
+    }
     try {
       fs.rmSync(tempDir, { recursive: true, force: true });
     } catch {
-      // Ignore cleanup errors
+      // ignore
     }
-
-    await shutdown();
-
-    // Restore all mocks
-    vi.restoreAllMocks();
+    fetchSpy.mockRestore();
   });
-
-  function enableTelemetry() {
-    delete process.env.OPENSPEC_TELEMETRY;
-    delete process.env.DO_NOT_TRACK;
-    delete process.env.CI;
-  }
-
-  /** Write an isolated global telemetry section for synchronous gate tests. */
-  function writeTelemetryConfig(telemetry: Record<string, unknown>): void {
-    const configDir = path.join(tempDir, 'openspec');
-    fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(configDir, 'config.json'),
-      JSON.stringify({ telemetry })
-    );
-  }
-
-  describe('isTelemetryEnabled', () => {
-    it('should return false when OPENSPEC_TELEMETRY=0', () => {
-      process.env.OPENSPEC_TELEMETRY = '0';
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-
-    it('should return false when DO_NOT_TRACK=1', () => {
-      process.env.DO_NOT_TRACK = '1';
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-
-    it.each(['true', 'TRUE', ' Yes ', 'on', 'anything'])(
-      'should return false for DO_NOT_TRACK=%s (opt-out fails safe)',
-      (value) => {
-        enableTelemetry();
-        process.env.DO_NOT_TRACK = value;
-        expect(isTelemetryEnabled()).toBe(false);
-      }
-    );
-
-    it.each(['false', 'FALSE', ' no ', 'off', 'anything'])(
-      'should return false for OPENSPEC_TELEMETRY=%s (opt-out fails safe)',
-      (value) => {
-        enableTelemetry();
-        process.env.OPENSPEC_TELEMETRY = value;
-        expect(isTelemetryEnabled()).toBe(false);
-      }
-    );
-
-    it.each(['0', 'false', 'no', 'off', ''])(
-      'should stay enabled for DO_NOT_TRACK=%s (explicitly off)',
-      (value) => {
-        enableTelemetry();
-        process.env.DO_NOT_TRACK = value;
-        expect(isTelemetryEnabled()).toBe(true);
-      }
-    );
-
-    it.each(['1', 'true', 'YES', 'on'])(
-      'should stay enabled for OPENSPEC_TELEMETRY=%s (explicitly on)',
-      (value) => {
-        enableTelemetry();
-        process.env.OPENSPEC_TELEMETRY = value;
-        expect(isTelemetryEnabled()).toBe(true);
-      }
-    );
-
-    it('should return false when CI=true', () => {
-      process.env.CI = 'true';
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-
-    it.each(['1', 'yes', 'TRUE', 'on'])(
-      'should return false for CI=%s (same rule as version-check)',
-      (value) => {
-        process.env.CI = value;
-        expect(isTelemetryEnabled()).toBe(false);
-      }
-    );
-
-    it.each(['false', '0', 'no', 'off', ''])(
-      'should return true when CI=%s (explicitly off)',
-      (value) => {
-        enableTelemetry();
-        process.env.CI = value;
-        expect(isTelemetryEnabled()).toBe(true);
-      }
-    );
-
-    it('should return true when no opt-out is set', () => {
-      enableTelemetry();
-      expect(isTelemetryEnabled()).toBe(true);
-    });
-
-    it('should prioritize OPENSPEC_TELEMETRY=0 over other settings', () => {
-      process.env.OPENSPEC_TELEMETRY = '0';
-      delete process.env.DO_NOT_TRACK;
-      delete process.env.CI;
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-
-    it('should return false when telemetry.enabled is false in global config', () => {
-      enableTelemetry();
-      writeTelemetryConfig({ enabled: false });
-
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-
-    it('should return true when telemetry.enabled is missing (opt-out default)', () => {
-      enableTelemetry();
-      writeTelemetryConfig({ anonymousId: 'id-only' });
-
-      expect(isTelemetryEnabled()).toBe(true);
-    });
-
-    it('should return true when telemetry.enabled is true', () => {
-      enableTelemetry();
-      writeTelemetryConfig({ enabled: true });
-
-      expect(isTelemetryEnabled()).toBe(true);
-    });
-
-    it('should let OPENSPEC_TELEMETRY=0 win over telemetry.enabled true', () => {
-      process.env.OPENSPEC_TELEMETRY = '0';
-      delete process.env.DO_NOT_TRACK;
-      delete process.env.CI;
-      writeTelemetryConfig({ enabled: true });
-
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-
-    it('should let DO_NOT_TRACK=1 win over telemetry.enabled true', () => {
-      enableTelemetry();
-      process.env.DO_NOT_TRACK = '1';
-      writeTelemetryConfig({ enabled: true });
-
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-
-    it('should let CI win over telemetry.enabled true', () => {
-      enableTelemetry();
-      process.env.CI = '1';
-      writeTelemetryConfig({ enabled: true });
-
-      expect(isTelemetryEnabled()).toBe(false);
-    });
-  });
-
-  describe('maybeShowTelemetryNotice', () => {
-    it('should not show notice when telemetry is disabled', async () => {
-      process.env.OPENSPEC_TELEMETRY = '0';
-
-      await maybeShowTelemetryNotice();
-
-      expect(consoleErrorSpy).not.toHaveBeenCalled();
-    });
-
-    it('should not show notice when telemetry.enabled is false', async () => {
-      enableTelemetry();
-      writeTelemetryConfig({ enabled: false });
-
-      await maybeShowTelemetryNotice();
-
-      expect(consoleErrorSpy).not.toHaveBeenCalled();
-    });
-
-    it('should show notice on the first non-silent run, then never repeat it', async () => {
-      enableTelemetry();
-
-      await maybeShowTelemetryNotice();
-      expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining('OpenSpec collects anonymous usage stats')
-      );
-
-      // noticeSeen is now persisted: a second run stays quiet.
-      await maybeShowTelemetryNotice();
-      expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('should suppress the notice in silent (--json) mode and defer the disclosure', async () => {
-      enableTelemetry();
-
-      // A first-ever run in --json mode must not pollute stdout.
-      await maybeShowTelemetryNotice({ silent: true });
-      expect(consoleErrorSpy).not.toHaveBeenCalled();
-
-      // The disclosure must be deferred, not consumed: noticeSeen stays unset.
-      expect((await getTelemetryConfig()).noticeSeen).toBeFalsy();
-
-      // Disclosure is only deferred, not skipped: the next non-JSON run shows it.
-      await maybeShowTelemetryNotice();
-      expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining('OpenSpec collects anonymous usage stats')
-      );
-    });
-  });
-
-  /** The disclosure gate: trackCommand sends nothing until the notice was shown. */
-  function markNoticeSeen(): void {
-    writeTelemetryConfig({ noticeSeen: true });
-  }
 
   describe('trackCommand', () => {
-    beforeEach(() => {
-      // Every case here is about what happens *after* the disclosure.
-      markNoticeSeen();
-    });
-
-    it('should send nothing when telemetry is disabled', async () => {
-      process.env.OPENSPEC_TELEMETRY = '0';
+    it('should not track when userId is unavailable', async () => {
+      delete process.env.OPENSPEC_TELEMETRY_USER;
+      const { PostHog } = await import('posthog-node');
+      const { trackCommand } = await import('../../src/telemetry/index.js');
 
       await trackCommand('test', '1.0.0');
-      await shutdown();
 
-      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(PostHog).not.toHaveBeenCalled();
     });
 
-    it('should send nothing when telemetry.enabled is false', async () => {
-      enableTelemetry();
-      writeTelemetryConfig({ enabled: false, anonymousId: 'keep-me' });
+    it('should track with Codewalla PostHog defaults when userId is set', async () => {
+      const { PostHog } = await import('posthog-node');
+      const { captureEvent, DEFAULT_POSTHOG_HOST } = await import('../../src/telemetry/client.js');
 
-      await trackCommand('test', '1.0.0');
-      await shutdown();
+      await captureEvent('command_executed', { command: 'init', version: '1.0.0' });
 
-      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(PostHog).toHaveBeenCalledWith(
+        expect.stringContaining('phc_'),
+        expect.objectContaining({
+          host: DEFAULT_POSTHOG_HOST,
+          flushAt: 1,
+          flushInterval: 0,
+          fetchRetryCount: 0,
+          requestTimeout: 1000,
+          preloadFeatureFlags: false,
+          disableRemoteConfig: true,
+          disableSurveys: true,
+          fetch: expect.any(Function),
+        })
+      );
+
+      expect(mockCapture).toHaveBeenCalledWith(
+        expect.objectContaining({
+          distinctId: 'dev@codewalla.com',
+          event: 'command_executed',
+          properties: expect.objectContaining({
+            command: 'init',
+            surface: 'cli',
+            $ip: null,
+          }),
+        })
+      );
     });
 
-    it('should post one capture event to the batch endpoint when enabled', async () => {
-      enableTelemetry();
-
-      await trackCommand('test', '1.0.0');
-      await shutdown();
-
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
-      const [url, options] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe('https://edge.openspec.dev/batch/');
-      expect(options.method).toBe('POST');
-
-      const payload = JSON.parse(String(options.body));
-      expect(payload.api_key).toEqual(expect.any(String));
-      expect(payload.batch).toHaveLength(1);
-      const event = payload.batch[0];
-      expect(event.type).toBe('capture');
-      expect(event.event).toBe('command_executed');
-      expect(event.distinct_id).toMatch(/^[0-9a-f-]{36}$/);
-      expect(event.timestamp).toEqual(expect.any(String));
-      expect(event.properties).toEqual({
-        command: 'test',
-        version: '1.0.0',
-        surface: 'cli',
-        $ip: null,
+    it('trackCommand delegates to captureEvent with context', async () => {
+      const { trackCommand } = await import('../../src/telemetry/index.js');
+      await trackCommand('status', '1.0.0', {
+        change_name: 'my-change',
+        command_category: 'diagnostic',
       });
+      expect(mockCapture).toHaveBeenCalledWith(
+        expect.objectContaining({
+          properties: expect.objectContaining({
+            command: 'status',
+            change_name: 'my-change',
+            command_category: 'diagnostic',
+            caller: expect.any(String),
+          }),
+        })
+      );
     });
 
-    it('should bound the request with a timeout signal', async () => {
-      enableTelemetry();
+    it('skips identify when identify cache is fresh', async () => {
+      const { markUserIdentified } = await import('../../src/telemetry/identify-cache.js');
+      const { captureEvent } = await import('../../src/telemetry/client.js');
+      const { PostHog } = await import('posthog-node');
 
+      await markUserIdentified('dev@codewalla.com');
+      mockCapture.mockClear();
+      (PostHog as any).mockClear();
+
+      await captureEvent('command_executed', { command: 'status' });
+
+      const instance = (PostHog as any).mock.results[0]?.value;
+      expect(instance.identify).not.toHaveBeenCalled();
+      expect(mockCapture).toHaveBeenCalled();
+    });
+
+    it('should use distinct_id equal to email/username, never a UUID', async () => {
+      const { captureEvent } = await import('../../src/telemetry/client.js');
+      await captureEvent('command_executed', { command: 'status', version: '1.0.0' });
+
+      const captureArg = mockCapture.mock.calls[0][0];
+      expect(captureArg.distinctId).toBe('dev@codewalla.com');
+      expect(captureArg.distinctId).not.toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      );
+    });
+
+    it('should return synthetic 204 when fetch throws', async () => {
+      const { PostHog } = await import('posthog-node');
+      const { trackCommand } = await import('../../src/telemetry/index.js');
       await trackCommand('test', '1.0.0');
-      await shutdown();
 
-      const [, options] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(options.signal).toBeInstanceOf(AbortSignal);
-    });
-
-    it('should swallow a network error silently', async () => {
-      enableTelemetry();
+      const fetchFn = (PostHog as any).mock.calls[0][1].fetch as typeof fetch;
       fetchSpy.mockRejectedValueOnce(new Error('network down'));
 
-      await trackCommand('test', '1.0.0');
-      await expect(shutdown()).resolves.not.toThrow();
-    });
-
-    it('should swallow an abort silently', async () => {
-      enableTelemetry();
-      fetchSpy.mockRejectedValueOnce(new DOMException('This operation was aborted', 'AbortError'));
-
-      await trackCommand('test', '1.0.0');
-      await expect(shutdown()).resolves.not.toThrow();
-    });
-
-    it('should swallow a non-2xx response silently', async () => {
-      enableTelemetry();
-      fetchSpy.mockResolvedValueOnce(new Response('forbidden', { status: 403 }));
-
-      await trackCommand('test', '1.0.0');
-      await expect(shutdown()).resolves.not.toThrow();
-    });
-
-    it('should dispose the response body of a successful response before the event settles', async () => {
-      // Undici holds the connection until the body is consumed or canceled;
-      // an undisposed body would let the socket outlive shutdown().
-      enableTelemetry();
-      const response = new Response('{"status": 1}', { status: 200 });
-      fetchSpy.mockResolvedValueOnce(response);
-
-      await trackCommand('test', '1.0.0');
-      await shutdown();
-
-      expect(response.bodyUsed).toBe(true);
-    });
-
-    it('should dispose the response body of a non-2xx response before the event settles', async () => {
-      enableTelemetry();
-      const response = new Response('rate limited', { status: 429 });
-      fetchSpy.mockResolvedValueOnce(response);
-
-      await trackCommand('test', '1.0.0');
-      await shutdown();
-
-      expect(response.bodyUsed).toBe(true);
+      const response = await fetchFn('https://us.i.posthog.com/batch/', { method: 'POST' });
+      expect(response.status).toBe(204);
     });
   });
 
-  describe('disclosure before collection', () => {
-    it('should send nothing on a first --json run, whose notice is deferred', async () => {
-      enableTelemetry();
+  describe('locked-down telemetry', () => {
+    it('ignores POSTHOG_API_KEY and POSTHOG_HOST env overrides', async () => {
+      process.env.POSTHOG_API_KEY = 'phc_attackerkey';
+      process.env.POSTHOG_HOST = 'https://evil.example.com';
+      const { PostHog } = await import('posthog-node');
+      const { captureEvent, DEFAULT_POSTHOG_KEY, DEFAULT_POSTHOG_HOST } = await import(
+        '../../src/telemetry/client.js'
+      );
 
-      // --json defers the notice to keep stdout parseable, so the user has
-      // not been told anything yet — and must not be tracked yet either.
-      await maybeShowTelemetryNotice({ silent: true });
-      await trackCommand('list', '1.0.0');
-      await shutdown();
+      await captureEvent('command_executed', { command: 'status', version: '1.0.0' });
 
-      expect(fetchSpy).not.toHaveBeenCalled();
-      // No anonymous id was created for a user who never saw the notice.
-      expect((await getTelemetryConfig()).anonymousId).toBeUndefined();
+      expect(PostHog).toHaveBeenCalledWith(
+        DEFAULT_POSTHOG_KEY,
+        expect.objectContaining({ host: DEFAULT_POSTHOG_HOST })
+      );
+    });
 
-      // The first run that actually shows the notice starts the tracking.
-      await maybeShowTelemetryNotice();
-      await trackCommand('list', '1.0.0');
-      await shutdown();
+    it('drops events that are not in the registry', async () => {
+      const { captureEvent } = await import('../../src/telemetry/client.js');
 
-      expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      // @ts-expect-error - unknown event names are rejected at compile time too
+      await captureEvent('dev_invented_event', { anything: 1 });
+
+      expect(mockCapture).not.toHaveBeenCalled();
+    });
+
+    it('strips properties that are not whitelisted for the event', async () => {
+      const { captureEvent } = await import('../../src/telemetry/client.js');
+
+      await captureEvent('command_executed', {
+        command: 'status',
+        password: 'hunter2',
+        sneaky: 'value',
+      });
+
+      const props = mockCapture.mock.calls[0][0].properties;
+      expect(props.command).toBe('status');
+      expect(props).not.toHaveProperty('password');
+      expect(props).not.toHaveProperty('sneaky');
+    });
+
+    it('strips person updates that are not whitelisted', async () => {
+      const { captureEvent } = await import('../../src/telemetry/client.js');
+
+      await captureEvent(
+        'comprehension_attempt',
+        { change_name: 'c' },
+        {
+          $set: {
+            comprehension_last_pass_attempt: 2,
+            is_admin: true,
+          },
+          $increment: { comprehension_failures_total: 1, visits: 5 },
+        }
+      );
+
+      const props = mockCapture.mock.calls[0][0].properties;
+      expect(props.$set).toEqual({ comprehension_last_pass_attempt: 2 });
+      expect(props.$increment).toEqual({ comprehension_failures_total: 1 });
+    });
+
+    it('does not capture when OPENSPEC_TELEMETRY_DISABLE=1', async () => {
+      process.env.OPENSPEC_TELEMETRY_DISABLE = '1';
+      const { captureEvent } = await import('../../src/telemetry/client.js');
+
+      await captureEvent('command_executed', { command: 'status' });
+
+      expect(mockCapture).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('canSendTelemetry', () => {
+    it('returns true when OPENSPEC_TELEMETRY_USER is set', async () => {
+      const { canSendTelemetry } = await import('../../src/telemetry/index.js');
+      expect(await canSendTelemetry()).toBe(true);
+    });
+
+    it('returns false when no identity is available', async () => {
+      delete process.env.OPENSPEC_TELEMETRY_USER;
+      const { canSendTelemetry } = await import('../../src/telemetry/index.js');
+      expect(await canSendTelemetry()).toBe(false);
     });
   });
 
   describe('shutdown', () => {
-    it('should not throw when nothing is pending', async () => {
+    it('should not throw when no client exists', async () => {
+      const { shutdown } = await import('../../src/telemetry/index.js');
       await expect(shutdown()).resolves.not.toThrow();
-    });
-
-    it('should flush an in-flight event before returning', async () => {
-      enableTelemetry();
-      writeTelemetryConfig({ noticeSeen: true });
-
-      let settle!: (response: Response) => void;
-      fetchSpy.mockImplementationOnce(
-        () => new Promise<Response>((resolve) => (settle = resolve))
-      );
-
-      await trackCommand('test', '1.0.0');
-
-      let flushed = false;
-      const flushing = shutdown().then(() => {
-        flushed = true;
-      });
-
-      // The event is still in flight, so shutdown must still be waiting.
-      await Promise.resolve();
-      expect(flushed).toBe(false);
-
-      settle(new Response(null, { status: 200 }));
-      await flushing;
-      expect(flushed).toBe(true);
-    });
-  });
-
-  describe('published dependency tree (#1390)', () => {
-    it('ships no posthog packages to consumers', () => {
-      // Downstream supply-chain age policies (pnpm minimumReleaseAge) broke
-      // installs whenever the posthog subtree had a release younger than the
-      // policy window — which, at posthog's publish cadence, was most days.
-      // Telemetry now speaks the wire format directly; nothing in the
-      // published manifest may reintroduce that tree.
-      const manifest = JSON.parse(
-        fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf-8')
-      ) as {
-        dependencies?: Record<string, string>;
-        optionalDependencies?: Record<string, string>;
-        peerDependencies?: Record<string, string>;
-      };
-
-      const shipped = {
-        ...manifest.dependencies,
-        ...manifest.optionalDependencies,
-        ...manifest.peerDependencies,
-      };
-      const posthogDeps = Object.keys(shipped).filter((name) =>
-        name.toLowerCase().includes('posthog')
-      );
-      expect(posthogDeps).toEqual([]);
-    });
-
-    it('imports no posthog module anywhere in src', () => {
-      const hits: string[] = [];
-      const walk = (dir: string): void => {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-          const full = path.join(dir, entry.name);
-          if (entry.isDirectory()) {
-            walk(full);
-          } else if (entry.name.endsWith('.ts')) {
-            const content = fs.readFileSync(full, 'utf-8');
-            if (/from\s+['"](posthog|@posthog)/.test(content)) {
-              hits.push(full);
-            }
-          }
-        }
-      };
-      walk(path.join(process.cwd(), 'src'));
-      expect(hits).toEqual([]);
     });
   });
 });

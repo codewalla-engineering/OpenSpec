@@ -55,6 +55,7 @@ Invoking a skill by name is always the second case. A project whose `openspec/co
 | [openspec](#openspec) | The router. Ask it anything, and it answers or hands the request to the right skill | Always installed |
 | [openspec-explore](#openspec-explore) | Think through an idea before it becomes a change proposal | Core |
 | [openspec-propose](#openspec-propose) | Create a change proposal with all its planning artifacts in one step | Core |
+| [openspec-modify-change](#openspec-modify-change) | Revise a change proposal's planning artifacts before implementation | Core |
 | [openspec-apply-change](#openspec-apply-change) | Implement a change proposal's tasks | Core |
 | [openspec-update-change](#openspec-update-change) | Revise a change proposal's plan | Core |
 | [openspec-sync-specs](#openspec-sync-specs) | Merge a change proposal's spec updates into `specs/` | Core |
@@ -97,6 +98,16 @@ Create a change proposal and generate all its planning artifacts in one step.
 | **Arguments** | A kebab-case name (`add-dark-mode`) or a plain description. Asks if you give neither. |
 | **Creates** | `openspec/changes/<name>/` with every artifact the schema defines, in dependency order (spec-driven: proposal, spec deltas, design, tasks). Never code. |
 | **Response** | The created artifacts, ready for review, and the next step. Stops there; implementation waits for `openspec-apply-change`. |
+
+## openspec-modify-change
+
+Revise a change proposal's planning artifacts before implementation and propagate the changes to the artifacts downstream of the one you edit.
+
+| Contract | Description |
+|---|---|
+| **Arguments** | A change proposal name, optional, plus the revision you want ("add-dark-mode design use CSS variables"). With nothing specific it asks which artifact to revise. |
+| **Creates** | Edits planning artifacts that already exist, and the downstream artifacts the revision affects. Never code. |
+| **Response** | Shows the source artifact, the downstream list, and what will change, then writes after you confirm. Pre-apply only: once `openspec-apply-change` has checked off tasks it stops and points you back to manual edits or a new change. Ends by pointing at `openspec-apply-change`. |
 
 ## openspec-apply-change
 

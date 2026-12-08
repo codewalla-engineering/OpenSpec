@@ -11,16 +11,6 @@ export const GLOBAL_DATA_DIR_NAME = 'openspec';
 export type Profile = 'core' | 'custom';
 export type Delivery = 'both' | 'skills' | 'commands';
 
-/** Telemetry section of global config (identity + opt-out). */
-export interface TelemetryConfig {
-  /** When false, telemetry is disabled. Unset means enabled (opt-out model). */
-  enabled?: boolean;
-  /** Anonymous random UUID; no relation to the user. */
-  anonymousId?: string;
-  /** Whether the first-run telemetry notice has been shown. */
-  noticeSeen?: boolean;
-}
-
 // TypeScript interfaces
 export interface GlobalConfig {
   featureFlags?: Record<string, boolean>;
@@ -34,8 +24,6 @@ export interface GlobalConfig {
   defaultStore?: string;
   /** Workset opener rows (slice 7.1); hand-edited, validated on use. */
   openers?: unknown;
-  /** Anonymous usage analytics settings and identity. */
-  telemetry?: TelemetryConfig;
   /** Whether the first-run shell-completions tip has been shown. */
   completionTipSeen?: boolean;
   /** Whether the one-time note about the standalone install has been shown. */
@@ -222,8 +210,8 @@ export function unreadableGlobalConfigMessage(configPath: string): string {
  *
  * getGlobalConfig() answers with defaults for such a file so that reads keep
  * working, but those defaults are not the user's settings: saving them back
- * would erase everything the file holds, and the file may contain an opt-out
- * such as `telemetry.enabled: false` that the defaults do not.
+ * would erase everything the file holds, including settings the defaults do
+ * not know, such as a custom profile or `defaultStore`.
  */
 export function isGlobalConfigUnreadable(): boolean {
   const configPath = getGlobalConfigPath();

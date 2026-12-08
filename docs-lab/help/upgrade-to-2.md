@@ -57,6 +57,7 @@ Each 1.x command has a skill with the same instructions:
 |---|---|
 | `/opsx:propose` | `openspec-propose` |
 | `/opsx:explore` | `openspec-explore` |
+| `/opsx:modify` | `openspec-modify-change` |
 | `/opsx:apply` | `openspec-apply-change` |
 | `/opsx:update` | `openspec-update-change` |
 | `/opsx:sync` | `openspec-sync-specs` |

@@ -76,6 +76,8 @@ describe('the list of tools set up in a project', () => {
         'Fission-AI/OpenSpec/skills',
         'https://github.com/Fission-AI/OpenSpec.git',
         'git@github.com:Fission-AI/OpenSpec.git',
+        'codewalla-engineering/OpenSpec',
+        'https://github.com/codewalla-engineering/OpenSpec.git',
       ]) {
         await lock({ 'openspec-explore': { source, sourceType: 'github' } });
         expect(readSkillToolList(project), source).toEqual(['agents']);

@@ -34,7 +34,7 @@ describe('apply lifecycle checkpoints', () => {
 
   it('skips both checkpoints when blocked', () => {
     for (const [label, body] of applyBodies) {
-      expect(step(body, 3), label).toMatch(/state: "blocked"`: show the message and pause implementation\. Skip lifecycle actions\./);
+      expect(step(body, 3), label).toMatch(/state: "blocked"`[^:]*: show the message and pause implementation\. Skip lifecycle actions\./);
       expect(body, label).toContain('never when blocked or paused');
     }
   });
@@ -53,21 +53,21 @@ describe('apply lifecycle checkpoints', () => {
 
   it('handles before once after context files and before edits, and stops on lifecycleError', () => {
     for (const [label, body] of applyBodies) {
-      const s4 = step(body, 4);
-      const readContext = s4.indexOf('Read every file path listed under `contextFiles`');
-      const before = s4.indexOf('When ready to implement, once per start or resume and before any edits:');
+      const s5 = step(body, 5);
+      const readContext = s5.indexOf('read every file path listed under `contextFiles`');
+      const before = s5.indexOf('When ready to implement, once per start or resume and before any edits:');
       expect(readContext, label).toBeGreaterThan(-1);
       expect(before, label).toBeGreaterThan(readContext);
-      expect(s4, label).toContain(
+      expect(s5, label).toContain(
         'If `lifecycleError` is present: report its `issues` and `fix`, and stop before editing anything.'
       );
-      expect(s4, label).toContain('If `lifecycle.before` is present: handle it following `lifecycle.handling`.');
+      expect(s5, label).toContain('If `lifecycle.before` is present: handle it following `lifecycle.handling`.');
     }
   });
 
   it('ignores lifecycle on task-loop reruns', () => {
     for (const [label, body] of applyBodies) {
-      expect(step(body, 6), label).toContain(
+      expect(step(body, 7), label).toContain(
         'Ignore `lifecycle` and `lifecycleError` on these reruns. Lifecycle actions come only from the Step 3 read.'
       );
     }
@@ -75,9 +75,9 @@ describe('apply lifecycle checkpoints', () => {
 
   it('handles completed when Apply finishes on tracked or untracked schemas, never on pause', () => {
     for (const [label, body] of applyBodies) {
-      const s7 = step(body, 7);
-      const allDone = s7.split('\n').find((line) => line.includes('If all done'));
-      const paused = s7.split('\n').find((line) => line.includes('If paused:'));
+      const s8 = step(body, 8);
+      const allDone = s8.split('\n').find((line) => line.includes('If all done'));
+      const paused = s8.split('\n').find((line) => line.includes('If paused:'));
       expect(allDone, label).toContain('`state: "all_done"` on tracked schemas');
       expect(allDone, label).toContain('schemas without task tracking');
       expect(allDone, label).toContain(

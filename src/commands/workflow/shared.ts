@@ -37,6 +37,20 @@ export interface TaskItem {
   line: number;
 }
 
+export interface ApplyComprehensionInfo {
+  required: boolean;
+  passed: boolean;
+  thresholdPercent: number;
+  bestScorePercent?: number;
+  questionCount: number;
+  questionAllocation: Record<string, number>;
+  optionsPerQuestion: number;
+  requirementCount: number;
+  scenarioCount: number;
+  pendingTaskCount: number;
+  attempts?: number;
+}
+
 export interface ApplyInstructions extends OperationLifecycleFields {
   changeName: string;
   changeDir: string;
@@ -61,6 +75,8 @@ export interface ApplyInstructions extends OperationLifecycleFields {
    * than `missingArtifacts`, which stops at the first hop apply blocks on.
    */
   missingPrerequisites?: string[];
+  missingComprehension?: boolean;
+  comprehension?: ApplyComprehensionInfo;
   /** Non-blocking problems with the change, reported alongside the instruction. */
   warnings?: string[];
   instruction: string;
@@ -70,6 +86,8 @@ export interface ApplyInstructions extends OperationLifecycleFields {
   context?: string;
   /** Current advisory guidance for apply. */
   operationGuidance?: string[];
+  /** True when apply_ready telemetry was emitted during this generation */
+  applyReadyEmitted?: boolean;
 }
 
 export interface ArchiveInstructions extends OperationLifecycleFields {

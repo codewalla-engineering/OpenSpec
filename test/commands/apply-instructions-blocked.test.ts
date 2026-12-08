@@ -6,6 +6,7 @@ import {
   generateApplyInstructions,
   printApplyInstructionsText,
 } from '../../src/commands/workflow/instructions.js';
+import { recordSpecDrivenComprehensionPass, VALID_PLAN_MD } from '../helpers/comprehension-pass.js';
 
 /**
  * Apply blocks on the schema's `apply.requires` alone, so its own list stops at
@@ -42,10 +43,10 @@ describe('generateApplyInstructions blocked prerequisites', () => {
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
 
     expect(instructions.state).toBe('blocked');
-    expect(instructions.missingArtifacts).toEqual(['tasks']);
-    expect(instructions.missingPrerequisites).toEqual(['specs', 'design', 'tasks']);
+    expect(instructions.missingArtifacts).toEqual(['plan', 'tasks']);
+    expect(instructions.missingPrerequisites).toEqual(['specs', 'design', 'plan', 'tasks']);
     expect(instructions.instruction).toContain(
-      'Not created yet, in build order: specs, design, tasks'
+      'Not created yet, in build order: specs, design, plan, tasks'
     );
   });
 
@@ -60,6 +61,7 @@ describe('generateApplyInstructions blocked prerequisites', () => {
   it('drops the chain line once only the required artifact is left', async () => {
     writeSpecs();
     fs.writeFileSync(path.join(changeDir, 'design.md'), '# Design\n');
+    fs.writeFileSync(path.join(changeDir, 'plan.md'), VALID_PLAN_MD);
 
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
 
@@ -78,7 +80,7 @@ describe('generateApplyInstructions blocked prerequisites', () => {
 
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
 
-    expect(instructions.missingPrerequisites).toEqual(['design', 'tasks']);
+    expect(instructions.missingPrerequisites).toEqual(['design', 'plan', 'tasks']);
   });
 
   it('points at a command every profile has, never at a skill it may not', async () => {
@@ -93,7 +95,9 @@ describe('generateApplyInstructions blocked prerequisites', () => {
   it('reports no prerequisites once the change is ready to apply', async () => {
     writeSpecs();
     fs.writeFileSync(path.join(changeDir, 'design.md'), '# Design\n');
+    fs.writeFileSync(path.join(changeDir, 'plan.md'), VALID_PLAN_MD);
     fs.writeFileSync(path.join(changeDir, 'tasks.md'), '## 1. W\n- [ ] 1.1 Do it\n');
+    recordSpecDrivenComprehensionPass(changeDir);
 
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
 
@@ -112,8 +116,8 @@ describe('generateApplyInstructions blocked prerequisites', () => {
     vi.restoreAllMocks();
     const output = lines.join('\n');
 
-    expect(output).toContain('Missing artifacts: tasks');
-    expect(output).toContain('Not created yet, in build order: specs, design, tasks');
+    expect(output).toContain('Missing artifacts: plan, tasks');
+    expect(output).toContain('Not created yet, in build order: specs, design, plan, tasks');
     expect(output).not.toContain('openspec-continue-change');
   });
 });

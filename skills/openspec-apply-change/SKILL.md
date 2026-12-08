@@ -11,7 +11,7 @@ metadata:
 
 Implement tasks from an OpenSpec change.
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `modify`, `quiz`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
 
 **Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected, since the store is then the root) and read `root`. A root object means the project is set up. `"root": null` means it is not - there is no `openspec/` directory here, and a write such as `openspec new change` would create one as a side effect. The command also exits non-zero, which is that answer rather than a broken CLI, so read the JSON instead of retrying or working around it.
 
@@ -33,7 +33,11 @@ In both branches, never create the root as a side effect: do not run `openspec i
    If a name is provided, use it. Otherwise:
    - Infer from conversation context if the user mentioned a change
    - Auto-select if only one active change exists
-   - If ambiguous, run `openspec list --json` to get available changes and ask the user to select one
+   - If ambiguous, Prompt the user to select a change:
+   - Run `openspec list --json` to get available changes
+   - Present the options clearly in chat (numbered or labeled)
+   - Ask ONE selection question; STOP and wait for the user's reply before continuing. NEVER answer, infer, or choose on the user's behalf.
+   - On Cursor, you may use the **AskUserQuestion tool** instead of plain chat for this step.
 
    Always announce: "Using change: <name>" and how to override (e.g., `openspec-apply-change <other>`).
 
@@ -60,14 +64,17 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Optional `context`: current required project instruction input from the selected root
    - Optional `operationGuidance`: current advisory guidance for apply
    - `missingArtifacts` (when present): required artifact ids with no output
+   - `missingComprehension` (when present): the comprehension quiz gate is unsatisfied
+   - Optional `comprehension` (`required`, `passed`, `thresholdPercent`, `questionCount`, `questionAllocation`, `optionsPerQuestion`): quiz gate state from the CLI
    - Optional `lifecycle` (`before`, `completed`, `handling`) or `lifecycleError`: project lifecycle actions for this run. Older CLIs omit both. When both are absent, skip every lifecycle step below.
 
    **Handle states:**
-   - If `state: "blocked"`: show the message and pause implementation. Skip lifecycle actions.
-     - If `missingArtifacts` is non-empty: show the missing artifacts and the recovery step from the CLI’s `instruction` field. Keep the selected store on any follow-up command.
-     - Otherwise, follow the CLI instruction to create or repair the schema-configured tracking file from existing planning artifacts. Do not assume another artifact is ready or start implementation while blocked.
+   - If `state: "blocked"` and `missingArtifacts`: show the missing artifacts and the recovery step from the CLI’s `instruction` field. Keep the selected store on any follow-up command.
+   - If `state: "blocked"` and `missingComprehension`: proceed to step 4 (comprehension quiz) — do NOT implement
+   - If `state: "blocked"` (otherwise): show the message and pause implementation. Skip lifecycle actions.
+     - Follow the CLI instruction to create or repair the schema-configured tracking file from existing planning artifacts. Do not assume another artifact is ready or start implementation while blocked.
    - If `state: "all_done"`: report that all tracked tasks are complete and suggest review or verification as appropriate before archiving. Skip `lifecycle.before`. If `lifecycle.completed` is present, read every `contextFiles` path first, then handle it following `lifecycle.handling`. If `lifecycleError` is present, report it and finish.
-   - Otherwise: proceed to implementation
+   - If `state: "ready"`: proceed to step 5
 
    Treat `context` as a required prompt-level input. Read and consider it, and
    apply relevant project facts, conventions, and constraints while implementing.
@@ -84,11 +91,115 @@ In both branches, never create the root as a side effect: do not run `openspec i
    conflicts with those controlling inputs, do not follow it and explain why.
    These are prompt-level behavior contracts, not enforceable checks.
 
-4. **Read context files**
+3.5. **Enrich from Jira (if ticket key available)**
 
-   Read every file path listed under `contextFiles` from the apply instructions output.
+   Scan the change name, proposal.md, and design.md for a Jira issue key
+   (pattern: one or more capital letters, a dash, one or more digits — e.g., CW-123, PROJ-456).
+
+   If a ticket key is found, use the **Atlassian MCP**:
+
+   **a. Fetch the issue**
+   - Retrieve: summary, description, issue type, status, labels
+   - Extract any "Acceptance Criteria" section from the description
+   - Note the assignee and reporter
+
+   **b. Walk the parent hierarchy**
+   - If the issue has a parent (sub-task → story, or story → epic):
+     - Fetch the parent ticket for business goal context
+     - If parent has a parent (epic), fetch that too for initiative framing
+     - Note the full path: Initiative → Epic → Story → Sub-task
+
+   **c. Fetch recent comments**
+   - Get comments, ordered by date
+   - Look for scope reduction ("out of scope", "defer X"), changed approach,
+     blocker resolutions, or QA/review feedback added after planning
+
+   **d. Cross-check against tasks.md**
+   - For each acceptance criterion in Jira: verify at least one task covers it
+   - If an AC has no corresponding task → add it to the flagged list
+   - For any comment that changed scope post-planning → note the discrepancy
+
+   **Output:** Print a "Jira Context" section showing:
+   - Ticket key + summary, type, status
+   - Parent chain (if any)
+   - ACs: covered ✓ / not covered ✗
+   - Scope-change comments (if any, with date)
+   - "Proceeding with implementation" or "⚠ Pausing — scope mismatch found, confirm before continuing"
+
+   **If no ticket key found or Atlassian MCP unavailable:** Skip silently and continue.
+
+4. **Comprehension quiz (required before implementation)**
+
+   **STOP — the human developer answers every question.** NEVER answer, infer, or select answers on the user's behalf, and NEVER run `--record-comprehension-pass` until the user has answered every question. Ask one question, then end your turn and wait for their reply.
+
+   After `openspec instructions apply --change "<name>" --json`, check comprehension status:
+
+   - If `missingComprehension` is true OR `comprehension.required && !comprehension.passed`:
+     - Do NOT edit application source code or mark task checkboxes yet
+     - Read `contextFiles.proposal`, `contextFiles.design`, `contextFiles.specs`, `contextFiles.plan`, and `contextFiles.tasks` (or the `tasks` array in apply JSON)
+     - Use `comprehension.questionCount` and `comprehension.questionAllocation` from the JSON
+
+   **Generate questions**
+   - Create exactly `comprehension.questionCount` multiple-choice questions
+   - **Follow `comprehension.questionAllocation`** — generate the exact count per category (e.g. plan×4, specs×1); do not invent your own split
+   - Each question maps to one artifact category:
+     - **Proposal**: motivation, scope, or impact from `proposal.md`
+     - **Design**: decisions, trade-offs, or approach from `design.md`
+     - **Specs**: a `### Requirement:` or `#### Scenario:` from delta specs
+     - **Plan**: code map, file targets, test plan, sequencing, or alignment with design from `plan.md`
+     - **Tasks**: conceptual understanding of the implementation approach from pending (unchecked) tasks
+   - Do NOT use completed tasks as question sources
+   - Each question: **3 options** (`comprehension.optionsPerQuestion`, default 3) — 1 correct from source substance, 2 plausible distractors from other proposal/design/spec/plan/task substance in the change
+
+   **Plan question quality**
+   - Test code map, file targets, test plan, sequencing, or alignment with design
+   - **Forbidden**: section numbers, verbatim headings, trivia answerable without reading plan substance
+
+   **Task question quality**
+   - Test scope, approach, dependencies, sequencing rationale, or alignment with proposal/design/plan
+   - **Forbidden**: task numbers, checklist order, "which task says X verbatim", or answers identifiable only by task index or checkbox position
+   - Good: "What is the primary file where quiz rules are centralized?" (answer from task substance)
+   - Bad: "Which task number updates `comprehension-guidance.ts`?" or "What is the exact text of task 2.1?"
+
+   **Present and grade**
+   - Present each question in chat with labeled options (A/B/C/D or 1–4)
+   - Ask ONE question at a time; after each, STOP and wait for the user's answer before the next question
+   - NEVER select answers yourself, infer what the user would pick, or call `--record-comprehension-pass` until the user has answered every question
+   - On Cursor, you may use the **AskUserQuestion tool** instead of plain chat for this step.
+   - Grade: `score_percent = round(correct / question_count * 100)`
+   - Pass when `score_percent >= comprehension.thresholdPercent` (default 80)
+
+   **On failure (score below threshold)**
+   - Announce score and that a new quiz is required
+   - Update `.comprehension-session.yaml` in the change dir with `used_sources` from this attempt
+   - Generate a NEW question set using different proposal/design/spec/plan/task sources (avoid `used_sources`)
+   - Retry until pass
+
+   **On pass**
+   ```bash
+   openspec instructions apply --change "<name>" --record-comprehension-pass --score <score> --attempt <n> --question-count <count> --json
+   ```
+   - Re-run `openspec instructions apply --change "<name>" --json`
+   - Confirm `state` is `"ready"` and `comprehension.passed` is true before continuing
+
+   **Output template**
+   ```
+   ## Applying: <change-name> — comprehension check
+
+   plan×N, specs×N, design×N, proposal×N, tasks×N → <questionCount> questions (3 options each)
+
+   Question 1/N: ...
+   ...
+   ✓ Comprehension passed (<score>%, attempt <n>)
+   ```
+
+   Then continue to step 5 (show progress) and implementation.
+
+5. **Read context files**
+
+   After comprehension is passed (or not required), read every file path listed under `contextFiles` from the apply instructions output.
    The files depend on the schema being used:
-   - **spec-driven**: proposal, specs, design, tasks
+   - **spec-driven**: proposal, specs, design, plan, tasks
    - Other schemas: follow the contextFiles from CLI output
 
    Do not copy `context` or `operationGuidance` verbatim into implementation
@@ -98,7 +209,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - If `lifecycleError` is present: report its `issues` and `fix`, and stop before editing anything.
    - If `lifecycle.before` is present: handle it following `lifecycle.handling`.
 
-5. **Show current progress**
+6. **Show current progress**
 
    Display:
    - Schema being used
@@ -106,10 +217,35 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Remaining tasks overview
    - Dynamic instruction from CLI
 
-6. **Implement tasks (loop until done or blocked)**
+7. **Implement tasks (loop until done or blocked)**
 
    For each pending task:
    - Show which task is being worked on
+
+   **Before implementing each task — library check:**
+
+   If the task description references a specific library, framework, or package
+   (e.g., "implement with Prisma", "add React Query cache", "use Drizzle ORM transactions",
+   "migrate to Next.js App Router", "use tRPC v11 procedure"):
+
+   1. Call `resolve-library-id` (Context7 MCP) with the library name to get its Context7 ID
+   2. Call `query-docs` with the Context7 ID and the specific question from the task
+      — e.g., "How to use transactions with Drizzle ORM 0.38?"
+   3. Use the returned documentation to guide the implementation
+
+   **When to trigger this check:**
+   - Task mentions a package by name
+   - Task uses version-specific language ("v5 API", "new hook syntax")
+   - Task involves migration between library versions
+   - The codebase's package.json shows a recently updated dependency relevant to the task
+
+   **When to skip:**
+   - Task is purely business logic (no library API involved)
+   - You already fetched docs for this library in a previous task this session
+     (reuse the earlier result, don't call again)
+
+   **Cap:** Do not call Context7 more than 3 times per apply session.
+
    - Make the code changes required
    - Keep changes minimal and focused
    - Before editing, confirm the checkbox at the returned `sourcePath` and `line` still matches the task description; if it does not, rerun the apply instructions and use the refreshed location
@@ -119,6 +255,8 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
    Ignore `lifecycle` and `lifecycleError` on these reruns. Lifecycle actions come only from the Step 3 read.
 
+   **After editing artifacts:** run `openspec status --change "<name>" --json` so revision tracking records content changes.
+
    **Pause if:**
    - Task is unclear → ask for clarification
    - Implementation reveals a design issue → suggest updating artifacts
@@ -126,7 +264,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Error or blocker encountered → report and wait for guidance
    - User interrupts
 
-7. **On completion or pause, show status**
+8. **On completion or pause, show status**
 
    Display:
    - Tasks completed this session
@@ -206,6 +344,12 @@ What would you like to do?
 - Take lifecycle actions only from the Step 3 read, never from `openspec lifecycle actions`
 - Handle `lifecycle.before` once before edits and `lifecycle.completed` once when Apply finishes implementing (`state: "all_done"` on tracked schemas, or after finishing without pausing on schemas without task tracking), never when blocked or paused
 - What an action does, including pausing for input, comes from its own `instructions`
+- NEVER implement code or mark tasks while `missingComprehension` is true
+- NEVER skip the comprehension quiz when the apply JSON requires it
+- NEVER answer comprehension quiz questions yourself — the human developer must answer every question
+- NEVER call `--record-comprehension-pass` until the user has answered every question
+- If the user asks to skip the quiz, refuse and explain they must pass or set comprehension.enabled: false in openspec/config.yaml
+- Do NOT run Playwright or browser tests during apply. If the user explicitly asks to also "run tests", "verify UI", or "check in browser" in the same message, complete all tasks first, then invoke openspec-verify-change (or `openspec-verify-change`) to handle browser verification — do not do it inline during apply
 
 **Fluid Workflow Integration**
 

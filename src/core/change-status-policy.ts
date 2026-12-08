@@ -128,7 +128,7 @@ export function resolveNextStep(input: ChangeNextStepsInput): ChangeNextStep | u
     const command = `openspec instructions apply --change "${input.changeName}"${storeFlag} --json`;
     return {
       command,
-      sentence: `All planning artifacts are complete. Run ${command} to inspect implementation progress.`,
+      sentence: `All planning artifacts are complete. Run ${command} to inspect implementation progress, or /opsx:modify to revise artifacts.`,
     };
   }
 

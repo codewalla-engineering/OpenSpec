@@ -54,7 +54,7 @@ export function registerConfigCommand(program: Command): void {
     .option('--allow-unknown', 'Allow setting unknown keys')
     .action(async (key: string, value: string, options: { string?: boolean; allowUnknown?: boolean }) => {
       const { configSetCommand } = await import('../../commands/config.js');
-      configSetCommand(key, value, options);
+      await configSetCommand(key, value, options);
     });
 
   // config unset

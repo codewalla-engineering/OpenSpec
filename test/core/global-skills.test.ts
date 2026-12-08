@@ -19,6 +19,7 @@ const CORE_SKILLS = [
   'openspec-apply-change',
   'openspec-archive-change',
   'openspec-explore',
+  'openspec-modify-change',
   'openspec-propose',
   'openspec-sync-specs',
   'openspec-update-change',
@@ -124,7 +125,7 @@ describe('skills installed for this machine', { timeout: 60_000 }, () => {
     const result = await cli(dir, 'init', '--scope', 'global', '--tools', 'claude,codex');
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('7 skills in ~/.agents/skills/ for every project on this machine');
+    expect(result.stdout).toContain('8 skills in ~/.agents/skills/ for every project on this machine');
     expect(await entries(dir)).toEqual(['openspec']);
     expect(await globalSkills()).toEqual(CORE_SKILLS);
     // Claude Code reads its own folder, so it gets each skill there too.
@@ -138,9 +139,9 @@ describe('skills installed for this machine', { timeout: 60_000 }, () => {
     const release = path.dirname(process.env.GIT_CONFIG_GLOBAL!);
     for (const name of CORE_SKILLS) {
       expect(lock.skills[name]).toMatchObject({
-        source: 'Fission-AI/OpenSpec',
+        source: 'codewalla-engineering/OpenSpec',
         sourceType: 'github',
-        sourceUrl: 'https://github.com/Fission-AI/OpenSpec.git',
+        sourceUrl: 'https://github.com/codewalla-engineering/OpenSpec.git',
         ref: `v${version}`,
         skillPath: `skills/${name}/SKILL.md`,
         skillFolderHash: execFileSync('git', ['-C', release, 'rev-parse', `v${version}:skills/${name}`], { encoding: 'utf8' }).trim(),
@@ -163,7 +164,7 @@ describe('skills installed for this machine', { timeout: 60_000 }, () => {
     expect(result.exitCode, result.stdout + result.stderr).toBe(0);
     const lock = JSON.parse(readFileSync(globalLock(), 'utf8'));
     expect(lock.skills['team-skill']).toEqual(other);
-    expect(lock.skills['openspec-propose']).toMatchObject({ source: 'Fission-AI/OpenSpec', installedAt: '2026-01-01T00:00:00.000Z' });
+    expect(lock.skills['openspec-propose']).toMatchObject({ source: 'codewalla-engineering/OpenSpec', installedAt: '2026-01-01T00:00:00.000Z' });
     expect(lock.dismissed).toEqual({ findSkillsPrompt: true });
     expect(lock.lastSelectedAgents).toEqual(['claude-code']);
   });
@@ -309,7 +310,7 @@ describe('skills installed for this machine', { timeout: 60_000 }, () => {
       const result = await cli(dir, 'update');
 
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('Updated the 7 skills for this machine in ~/.agents/skills');
+      expect(result.stdout).toContain('Updated the 8 skills for this machine in ~/.agents/skills');
       expect(result.stdout).not.toContain('No configured tools found');
       expect(readFileSync(globalSkill('openspec-propose'), 'utf8')).toBe(original);
     });

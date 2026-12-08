@@ -11,9 +11,11 @@ import * as fs from 'fs';
 import {
   loadChangeContext,
   generateInstructions,
+  formatChangeStatus,
   resolveSchema,
   resolveArtifactOutputs,
   type ArtifactInstructions,
+  type ArtifactPathSummary,
 } from '../../core/artifact-graph/index.js';
 import { isSpecsArtifactPath } from '../../core/artifact-graph/outputs.js';
 import { findUnreadDeltaFiles } from '../../utils/spec-discovery.js';
@@ -27,6 +29,7 @@ import {
   withStoreFlag,
   toPlanningHome,
   toRootOutput,
+  isStoreSelectedRoot,
   type ResolvedOpenSpecRoot,
 } from '../../core/root-selection.js';
 import {
@@ -45,6 +48,31 @@ import {
   readProjectConfig,
   type ProjectConfig,
 } from '../../core/project-config.js';
+import {
+  checkComprehensionGate,
+  ComprehensionPassError,
+  computeSpecStats,
+  recordComprehensionPass,
+  resolveComprehensionConfig,
+  type ArtifactPresence,
+} from '../../core/comprehension/index.js';
+import {
+  maybeEmitProposalReady,
+  maybeEmitApplyReady,
+  trackArtifactInstructions,
+  trackArtifactContentChanges,
+  trackArtifactModifyRequested,
+  incrementComprehensionAttempt,
+  incrementComprehensionFailureCount,
+  trackComprehensionAttempt,
+  trackComprehensionGateChecked,
+  trackComprehensionRetakeRequired,
+  detectCaller,
+} from '../../telemetry/index.js';
+import {
+  normalizeEditor,
+  resolveWorkflowInputAsync,
+} from '../../telemetry/input.js';
 import {
   validateChangeExists,
   validateSchemaExists,
@@ -74,6 +102,30 @@ export interface ApplyInstructionsOptions {
   store?: string;
   storePath?: string;
   json?: boolean;
+  recordComprehensionPass?: boolean;
+  score?: number;
+  attempt?: number;
+  questionCount?: number;
+}
+
+export interface ModifyInstructionsOptions extends InstructionsOptions {
+  artifact?: string;
+  workflowInput?: string;
+  workflowInputFile?: string;
+  editor?: string;
+}
+
+export interface ModifyInstructions {
+  changeName: string;
+  schemaName: string;
+  sourceArtifact: string;
+  modifyInput?: string;
+  downstreamArtifacts: string[];
+  artifactsToUpdate: string[];
+  changeRoot: string;
+  artifactPaths: Record<string, ArtifactPathSummary>;
+  phase: 'pre_apply';
+  instruction: string;
 }
 
 export type ArchiveInstructionsOptions = ApplyInstructionsOptions;
@@ -176,6 +228,28 @@ export async function instructionsCommand(
       references,
     });
     const isBlocked = instructions.dependencies.some((d) => !d.done);
+
+    const artifactOutputs = resolveArtifactOutputs(context.changeDir, artifact.generates);
+    await trackArtifactInstructions({
+      changeDir: context.changeDir,
+      changeName,
+      artifactId,
+      artifactWasDone: artifactOutputs.length > 0,
+      artifactPaths: artifactOutputs,
+    });
+
+    const contentContextFiles: Record<string, string[]> = {};
+    for (const a of context.graph.getAllArtifacts()) {
+      const outputs = resolveArtifactOutputs(context.changeDir, a.generates);
+      if (outputs.length > 0) {
+        contentContextFiles[a.id] = outputs;
+      }
+    }
+    await trackArtifactContentChanges({
+      changeDir: context.changeDir,
+      changeName,
+      contextFiles: contentContextFiles,
+    });
 
     spinner?.stop();
 
@@ -525,6 +599,63 @@ async function collectApplyWarnings(input: {
   ];
 }
 
+function buildArtifactPresence(contextFiles: Record<string, string[]>, pendingTaskCount: number): ArtifactPresence {
+  return {
+    hasPlan: (contextFiles.plan?.length ?? 0) > 0,
+    hasProposal: (contextFiles.proposal?.length ?? 0) > 0,
+    hasDesign: (contextFiles.design?.length ?? 0) > 0,
+    hasSpecs: (contextFiles.specs?.length ?? 0) > 0,
+    hasTasks: pendingTaskCount > 0 || (contextFiles.tasks?.length ?? 0) > 0,
+  };
+}
+
+function resolvePlanPath(contextFiles: Record<string, string[]>, changeDir: string): string | null {
+  if (contextFiles.plan?.[0]) {
+    return contextFiles.plan[0];
+  }
+  const fallback = path.join(changeDir, 'plan.md');
+  return fs.existsSync(fallback) ? fallback : null;
+}
+
+function resolveComprehensionQuestionCount(
+  optionCount: number | undefined,
+  specPaths: string[],
+  projectConfig: ProjectConfig | null | undefined,
+  pendingTaskCount: number,
+  artifactPresence: ArtifactPresence
+): number {
+  if (optionCount !== undefined && optionCount > 0) {
+    return optionCount;
+  }
+  const config = resolveComprehensionConfig(projectConfig);
+  return computeSpecStats(specPaths, config, pendingTaskCount, artifactPresence).questionCount;
+}
+
+async function emitComprehensionAttemptAfterPass(params: {
+  changeDir: string;
+  changeName: string;
+  attempt: number;
+  failureCountBefore: number;
+  scorePercent: number;
+  thresholdPercent: number;
+  questionCount: number;
+  contextFiles: Record<string, string[]>;
+  applyReadyEmitted: boolean;
+}): Promise<void> {
+  await trackComprehensionAttempt({
+    changeDir: params.changeDir,
+    changeName: params.changeName,
+    attempt: params.attempt,
+    scorePercent: params.scorePercent,
+    thresholdPercent: params.thresholdPercent,
+    questionCount: params.questionCount,
+    passed: true,
+    failureCountBefore: params.failureCountBefore,
+    nextMilestone: params.applyReadyEmitted ? 'apply_ready' : undefined,
+    contextFiles: params.contextFiles,
+  });
+}
+
 export interface GenerateApplyInstructionsOptions {
   planningHome?: PlanningHome;
   references?: ReferenceIndexEntry[];
@@ -681,6 +812,70 @@ export async function generateApplyInstructions(
     instruction = schemaInstruction?.trim() ?? 'Read context files, work through pending tasks, mark complete as you go.\nPause if you hit blockers or need clarification.';
   }
 
+  let missingComprehension: boolean | undefined;
+  let comprehension: ApplyInstructions['comprehension'];
+  let applyReadyEmitted = false;
+
+  await trackArtifactContentChanges({ changeDir, changeName, contextFiles });
+  await maybeEmitProposalReady({
+    changeDir,
+    changeName,
+    schema: context.schemaName,
+    missingArtifacts,
+    artifactCount: schema.artifacts.length,
+    contextFiles,
+  });
+
+  if (state === 'ready') {
+    const specPaths = contextFiles.specs ?? [];
+    const gateTasksPath =
+      tracksFile && tracksFileExists
+        ? resolveArtifactOutputs(changeDir, tracksFile)[0] ?? null
+        : null;
+    const planPath = resolvePlanPath(contextFiles, changeDir);
+    const pendingTaskCount = tasks.filter((task) => !task.done).length;
+    const artifactPresence = buildArtifactPresence(contextFiles, pendingTaskCount);
+    const gate = checkComprehensionGate(
+      changeDir,
+      specPaths,
+      options.projectConfig ?? readProjectConfig(projectRoot),
+      { tasksPath: gateTasksPath, planPath, pendingTaskCount, artifactPresence }
+    );
+    if (gate.active && !gate.passed && gate.info) {
+      state = 'blocked';
+      missingComprehension = true;
+      comprehension = gate.info;
+      instruction = `Complete the comprehension quiz in /opsx:apply before implementation (score ≥ ${gate.info.thresholdPercent}% on proposal, design, specs, plan, and tasks; plan receives the majority of questions per questionAllocation).`;
+    } else if (gate.active && gate.info) {
+      comprehension = gate.info;
+    }
+
+    applyReadyEmitted = await maybeEmitApplyReady({
+      changeDir,
+      changeName,
+      state,
+      contextFiles,
+    });
+
+    if (gate.active && gate.info) {
+      await trackComprehensionGateChecked({
+        changeDir,
+        changeName,
+        passed: gate.passed,
+        gateInfo: gate.info,
+        state: gate.passed ? 'ready' : 'blocked',
+        contextFiles,
+      });
+      if (!gate.passed && gate.info.bestScorePercent !== undefined) {
+        await trackComprehensionRetakeRequired({
+          changeDir,
+          changeName,
+          gateInfo: gate.info,
+        });
+      }
+    }
+  }
+
   if (unavailableTrackingFiles.length > 0) {
     const unavailableDetails = unavailableTrackingFiles
       .map((file) => `- ${file.path}: ${file.reason}`)
@@ -711,6 +906,9 @@ export async function generateApplyInstructions(
     state,
     missingArtifacts: missingArtifacts.length > 0 ? missingArtifacts : undefined,
     ...(missingPrerequisites.length > 0 ? { missingPrerequisites } : {}),
+    missingComprehension,
+    comprehension,
+    applyReadyEmitted,
     ...(warnings.length > 0 ? { warnings } : {}),
     instruction,
     ...(references !== undefined ? { references } : {}),
@@ -749,6 +947,182 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
     // One parsed config snapshot supplies schema fallback, references, context,
     // and operation guidance for this command.
     const { projectConfig, references } = await loadRootConfigContext(root);
+
+    if (options.recordComprehensionPass) {
+      // The comprehension gate is human-only: detected agents and CI must not
+      // self-certify. detectCaller() ignores the OPENSPEC_CALLER override so
+      // it cannot be relabeled. Rejected before attempt counters increment.
+      // Note: 'automation' (non-TTY stdin) is allowed — a human piping the
+      // command is indistinguishable from a script, and agent environments
+      // carry DEVIN_*/CURSOR_* markers anyway. The attempt is still stamped
+      // recorded_by so automated recordings are visible in telemetry.
+      const recordingCaller = detectCaller();
+      if (recordingCaller === 'devin' || recordingCaller === 'cursor-agent' || recordingCaller === 'ci') {
+        spinner?.stop();
+        const message = `Comprehension passes must be recorded by a human running the CLI interactively (detected caller: ${recordingCaller}).`;
+        if (options.json) {
+          console.log(
+            JSON.stringify(
+              {
+                recorded: false,
+                status: [
+                  {
+                    severity: 'error',
+                    code: 'comprehension_pass_must_be_human',
+                    message,
+                  },
+                ],
+              },
+              null,
+              2
+            )
+          );
+        } else {
+          console.error(`Error: ${message}`);
+        }
+        process.exitCode = 1;
+        return;
+      }
+
+      if (options.score === undefined) {
+        spinner?.stop();
+        throw new Error('--score is required with --record-comprehension-pass');
+      }
+
+      const changeDir = getChangeDir(planningHome, changeName);
+      const changeContext = loadChangeContext(projectRoot, changeName, options.schema, {
+        changeDir,
+        planningHome,
+      });
+      const schema = resolveSchema(changeContext.schemaName, projectRoot);
+      const specPaths: string[] = [];
+      const specsArtifact = schema.artifacts.find((a) => a.id === 'specs');
+      if (specsArtifact) {
+        specPaths.push(...resolveArtifactOutputs(changeDir, specsArtifact.generates));
+      }
+      const tracksFile = schema.apply?.tracks ?? null;
+      const tasksPath = tracksFile
+        ? resolveArtifactOutputs(changeDir, tracksFile).find((p) => fs.existsSync(p)) ?? null
+        : null;
+      const planPath = fs.existsSync(path.join(changeDir, 'plan.md'))
+        ? path.join(changeDir, 'plan.md')
+        : null;
+      const pendingTaskCount =
+        tasksPath && fs.existsSync(tasksPath)
+          ? parseLocatedTaskLines(fs.readFileSync(tasksPath, 'utf-8')).filter((t) => !t.done).length
+          : 0;
+      const contextFilesForPresence: Record<string, string[]> = {};
+      for (const artifact of schema.artifacts) {
+        const outputs = resolveArtifactOutputs(changeDir, artifact.generates);
+        if (outputs.length > 0) {
+          contextFilesForPresence[artifact.id] = outputs;
+        }
+      }
+      const artifactPresence = buildArtifactPresence(contextFilesForPresence, pendingTaskCount);
+      const questionCount = resolveComprehensionQuestionCount(
+        options.questionCount,
+        specPaths,
+        projectConfig,
+        pendingTaskCount,
+        artifactPresence
+      );
+      const { attempt, failureCountBefore } = await incrementComprehensionAttempt(changeDir);
+
+      try {
+        const record = recordComprehensionPass({
+          changeDir,
+          specPaths,
+          tasksPath,
+          planPath,
+          projectConfig,
+          scorePercent: options.score,
+          attempt,
+          questionCount,
+          pendingTaskCount,
+          artifactPresence,
+        });
+
+        spinner?.stop();
+
+        const instructions = await generateApplyInstructions(projectRoot, changeName, options.schema, {
+          planningHome,
+          references,
+          projectConfig,
+        });
+
+        await emitComprehensionAttemptAfterPass({
+          changeDir,
+          changeName,
+          attempt: record.attempt,
+          failureCountBefore,
+          scorePercent: record.score_percent,
+          thresholdPercent: record.threshold_percent,
+          questionCount: record.question_count,
+          contextFiles: instructions.contextFiles,
+          applyReadyEmitted: instructions.applyReadyEmitted ?? false,
+        });
+
+        if (options.json) {
+          console.log(
+            JSON.stringify(
+              {
+                recorded: true,
+                comprehensionPass: record,
+                ...instructions,
+                root: toRootOutput(root),
+              },
+              null,
+              2
+            )
+          );
+          return;
+        }
+
+        console.log(`Comprehension pass recorded (${record.score_percent}%).`);
+        printApplyInstructionsText(instructions);
+        return;
+      } catch (error) {
+        spinner?.stop();
+        if (error instanceof ComprehensionPassError) {
+          await incrementComprehensionFailureCount(changeDir);
+          await trackComprehensionAttempt({
+            changeDir,
+            changeName,
+            attempt,
+            scorePercent: options.score,
+            thresholdPercent: error.threshold,
+            questionCount,
+            passed: false,
+            failureCountBefore,
+            contextFiles: contextFilesForPresence,
+          });
+          if (options.json) {
+            console.log(
+              JSON.stringify(
+                {
+                  recorded: false,
+                  status: [
+                    {
+                      severity: 'error',
+                      code: 'comprehension_score_below_threshold',
+                      message: error.message,
+                    },
+                  ],
+                  root: toRootOutput(root),
+                },
+                null,
+                2
+              )
+            );
+            process.exitCode = 1;
+            return;
+          }
+        }
+        throw error;
+      }
+    }
+
+    // generateApplyInstructions uses loadChangeContext which auto-detects schema
     const instructions: ApplyInstructions = {
       ...(await generateApplyInstructions(projectRoot, changeName, options.schema, {
         planningHome,
@@ -773,7 +1147,7 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
 }
 
 export function printApplyInstructionsText(instructions: ApplyInstructions): void {
-  const { changeName, schemaName, contextFiles, progress, tasks, state, missingArtifacts, warnings, instruction } = instructions;
+  const { changeName, schemaName, contextFiles, progress, tasks, state, missingArtifacts, missingComprehension, comprehension, warnings, instruction } = instructions;
 
   console.log(`## Apply: ${changeName}`);
   console.log(`Schema: ${schemaName}`);
@@ -797,6 +1171,29 @@ export function printApplyInstructionsText(instructions: ApplyInstructions): voi
         `Not created yet, in build order: ${instructions.missingPrerequisites.join(', ')}`
       );
     }
+    console.log();
+  }
+
+  if (state === 'blocked' && missingComprehension && comprehension) {
+    console.log('### ⚠️ Comprehension Required');
+    console.log();
+    console.log(
+      `Pass the comprehension quiz (score ≥ ${comprehension.thresholdPercent}%) before implementation.`
+    );
+    console.log(`Questions: ${comprehension.questionCount} (${comprehension.optionsPerQuestion} options each)`);
+    const allocationParts = Object.entries(comprehension.questionAllocation)
+      .filter(([, count]) => (count ?? 0) > 0)
+      .map(([category, count]) => `${category}×${count}`);
+    if (allocationParts.length > 0) {
+      console.log(`Allocation: ${allocationParts.join(', ')}`);
+    }
+    console.log(
+      `Specs: ${comprehension.requirementCount} requirements, ${comprehension.scenarioCount} scenarios; Tasks: ${comprehension.pendingTaskCount} pending`
+    );
+    if (comprehension.bestScorePercent !== undefined) {
+      console.log(`Previous score: ${comprehension.bestScorePercent}% (artifacts changed — retake required)`);
+    }
+    console.log('Complete the quiz via /opsx:apply.');
     console.log();
   }
 
@@ -998,4 +1395,174 @@ function printOperationInputsText(inputs: {
   if (!inputs.context && !inputs.operationGuidance) {
     console.log('No project context or operation guidance configured.');
   }
+}
+
+// -----------------------------------------------------------------------------
+// Modify Instructions Command (pre-apply artifact revision)
+// -----------------------------------------------------------------------------
+
+function buildModifyInstruction(
+  sourceArtifact: string,
+  downstreamArtifacts: string[],
+  modifyInput?: string
+): string {
+  const downstreamLine =
+    downstreamArtifacts.length > 0
+      ? `Downstream artifacts to refresh: ${downstreamArtifacts.join(', ')}.`
+      : 'No downstream artifacts depend on this source.';
+
+  const requestLine = modifyInput
+    ? `User modify request: ${modifyInput}`
+    : 'Apply the user modify request from the conversation.';
+
+  return [
+    `Revise the "${sourceArtifact}" artifact for this change (pre-apply only).`,
+    requestLine,
+    downstreamLine,
+    'For each artifact in artifactsToUpdate (in order): run openspec instructions <id> --change <name> --json, read upstream dependencies, apply a surgical edit aligned with the modify request, and write to resolvedOutputPath.',
+    'When proposal capabilities change, add/remove/rename specs under specs/ accordingly.',
+    'After all updates, run openspec status --change <name> --json, then hand off to /opsx:apply.',
+  ].join('\n');
+}
+
+export async function modifyInstructionsCommand(options: ModifyInstructionsOptions): Promise<void> {
+  const root = await resolveRootForCommand(options, { json: options.json });
+  if (!root) {
+    return;
+  }
+
+  let spinner: Ora | undefined;
+  if (!options.json) {
+    const { default: ora } = await import('ora');
+    spinner = ora('Generating modify instructions...').start();
+  }
+
+  try {
+    const planningHome = toPlanningHome(root);
+    const projectRoot = root.path;
+    const changeName = await validateChangeExists(
+      options.change,
+      projectRoot,
+      root.changesDir,
+      { newChangeHint: withStoreFlag(root, 'openspec new change <name>') }
+    );
+
+    if (options.schema) {
+      validateSchemaExists(options.schema, projectRoot);
+    }
+
+    const sourceArtifact = options.artifact?.trim();
+    if (!sourceArtifact) {
+      spinner?.stop();
+      throw new Error('Missing required option --artifact. Specify the artifact to modify (e.g., design, proposal, tasks).');
+    }
+
+    const modifyInput = await resolveWorkflowInputAsync({
+      workflowInput: options.workflowInput,
+      workflowInputFile: options.workflowInputFile,
+    });
+    const editor = normalizeEditor(options.editor);
+
+    const context = loadChangeContext(projectRoot, changeName, options.schema, {
+      changeDir: getChangeDir(planningHome, changeName),
+      planningHome,
+    });
+
+    const artifact = context.graph.getArtifact(sourceArtifact);
+    if (!artifact) {
+      spinner?.stop();
+      const validIds = context.graph.getAllArtifacts().map((a) => a.id);
+      throw new Error(
+        `Artifact '${sourceArtifact}' not found in schema '${context.schemaName}'. Valid artifacts:\n  ${validIds.join('\n  ')}`
+      );
+    }
+
+    const applyInstructions = await generateApplyInstructions(projectRoot, changeName, options.schema, {
+      planningHome,
+    });
+
+    if (applyInstructions.progress.complete > 0) {
+      spinner?.stop();
+      throw new Error(
+        `Apply has already started (${applyInstructions.progress.complete}/${applyInstructions.progress.total} tasks complete). /opsx:modify is pre-apply only. Edit artifacts manually or start a new change.`
+      );
+    }
+
+    if (applyInstructions.missingArtifacts && applyInstructions.missingArtifacts.length > 0) {
+      spinner?.stop();
+      throw new Error(
+        `Change is not ready to modify. Missing artifacts: ${applyInstructions.missingArtifacts.join(', ')}. Use /opsx:continue or /opsx:propose to create them first.`
+      );
+    }
+
+    const sourceOutputs = resolveArtifactOutputs(context.changeDir, artifact.generates);
+    if (sourceOutputs.length === 0) {
+      spinner?.stop();
+      throw new Error(
+        `Artifact '${sourceArtifact}' does not exist yet. Use /opsx:continue to create it first.`
+      );
+    }
+
+    const downstreamArtifacts = context.graph.getTransitiveDependents(sourceArtifact);
+    const artifactsToUpdate = [sourceArtifact, ...downstreamArtifacts];
+
+    const status = formatChangeStatus(
+      context,
+      isStoreSelectedRoot(root) ? { storeId: root.storeId } : {}
+    );
+
+    await trackArtifactModifyRequested({
+      changeDir: context.changeDir,
+      changeName,
+      schema: context.schemaName,
+      sourceArtifactId: sourceArtifact,
+      downstreamArtifactIds: downstreamArtifacts,
+      artifactsToUpdate,
+      modifyInput,
+      editor,
+    });
+
+    const payload: ModifyInstructions = {
+      changeName,
+      schemaName: context.schemaName,
+      sourceArtifact,
+      ...(modifyInput ? { modifyInput } : {}),
+      downstreamArtifacts,
+      artifactsToUpdate,
+      changeRoot: context.changeDir,
+      artifactPaths: status.artifactPaths,
+      phase: 'pre_apply',
+      instruction: buildModifyInstruction(sourceArtifact, downstreamArtifacts, modifyInput),
+    };
+
+    spinner?.stop();
+
+    if (options.json) {
+      console.log(JSON.stringify({ ...payload, root: toRootOutput(root) }, null, 2));
+      return;
+    }
+
+    printModifyInstructionsText(payload);
+  } catch (error) {
+    spinner?.stop();
+    throw error;
+  }
+}
+
+export function printModifyInstructionsText(instructions: ModifyInstructions): void {
+  console.log(`## Modify: ${instructions.changeName}`);
+  console.log(`Schema: ${instructions.schemaName}`);
+  console.log(`Phase: ${instructions.phase}`);
+  console.log();
+  console.log(`Source artifact: ${instructions.sourceArtifact}`);
+  if (instructions.modifyInput) {
+    console.log(`Modify request: ${instructions.modifyInput}`);
+  }
+  console.log(
+    `Downstream: ${instructions.downstreamArtifacts.length > 0 ? instructions.downstreamArtifacts.join(', ') : '(none)'}`
+  );
+  console.log(`Artifacts to update: ${instructions.artifactsToUpdate.join(', ')}`);
+  console.log();
+  console.log('### Instruction');
+  console.log(instructions.instruction);
 }

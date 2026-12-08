@@ -7,6 +7,7 @@ export const OPENSPEC_SKILL_NAMES = [
   'openspec-explore',
   'openspec-new-change',
   'openspec-continue-change',
+  'openspec-modify-change',
   'openspec-apply-change',
   'openspec-update-change',
   'openspec-ff-change',
@@ -160,7 +161,7 @@ const existingIds = new Set(existingTools.map(tool => installerAgent(tool.value)
 export const AI_TOOLS: AIToolOption[] = [
   ...existingTools.map(tool => {
     if (installerAgent(tool.value).id !== 'universal' || tool.value === 'agents') return tool;
-    return { ...tool, setupNote: 'Skills are in the universal skills folder. If your tool needs its own folder, see https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/reference/supported-tools.md#link-another-tool' };
+    return { ...tool, setupNote: 'Skills are in the universal skills folder. If your tool needs its own folder, see https://github.com/codewalla-engineering/OpenSpec/blob/main/docs-lab/reference/supported-tools.md#link-another-tool' };
   }),
   ...agents.filter(agent => !existingIds.has(agent.id) && agent.id !== 'windsurf').map(agent => ({
     value: agent.id, name: agent.name, available: true, successLabel: agent.name,

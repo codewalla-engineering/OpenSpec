@@ -59,6 +59,21 @@ function runCommand(command: string, args: string[], options: RunCommandOptions 
   });
 }
 
+function baseEnvWithoutAgentSignals(): NodeJS.ProcessEnv {
+  // Strip agent/CI env signals so spawned CLI runs detect as a human caller
+  // regardless of the host environment (e.g. tests launched inside Devin or
+  // a Cursor agent session). Tests can re-add these via options.env.
+  const baseEnv = { ...process.env };
+  for (const key of Object.keys(baseEnv)) {
+    if (key.startsWith('DEVIN') || key.startsWith('CURSOR_')) {
+      delete baseEnv[key];
+    }
+  }
+  delete baseEnv.CI;
+  delete baseEnv.OPENSPEC_CALLER;
+  return baseEnv;
+}
+
 function mergeEnv(
   ...sources: Array<NodeJS.ProcessEnv | undefined>
 ): NodeJS.ProcessEnv {
@@ -157,9 +172,9 @@ export async function runCLI(args: string[] = [], options: RunCLIOptions = {}): 
     const child = spawn(command, commandArgs, {
       cwd: options.cwd ?? projectRoot,
       env: mergeEnv(
-        process.env,
+        baseEnvWithoutAgentSignals(),
         {
-          OPENSPEC_TELEMETRY: '0',
+          OPENSPEC_TELEMETRY_DISABLE: '1',
           OPEN_SPEC_INTERACTIVE: '0',
           XDG_CONFIG_HOME: explicitConfigHome ?? isolatedConfigHome,
         },

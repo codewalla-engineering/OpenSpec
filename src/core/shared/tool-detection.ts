@@ -41,6 +41,7 @@ export const COMMAND_IDS = [
   'explore',
   'new',
   'continue',
+  'modify',
   'apply',
   'update',
   'ff',

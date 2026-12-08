@@ -171,7 +171,9 @@ describe('command completion registry', () => {
       'instructions',
       'lifecycle actions',
       'list',
+      'modify',
       'new change',
+      'quiz',
       'schemas',
       'show',
       'status',
@@ -198,7 +200,7 @@ describe('command completion registry', () => {
   });
 
   it('tracks top-level workflow commands', () => {
-    for (const name of ['status', 'instructions', 'templates', 'schemas', 'new']) {
+    for (const name of ['status', 'instructions', 'modify', 'quiz', 'templates', 'schemas', 'new']) {
       expect(command(name), `${name} command`).toBeDefined();
     }
 
@@ -209,6 +211,10 @@ describe('command completion registry', () => {
       'description',
       'goal',
       'schema',
+      'entry-point',
+      'workflow-input',
+      'workflow-input-file',
+      'editor',
       'json',
       'store',
     ]);

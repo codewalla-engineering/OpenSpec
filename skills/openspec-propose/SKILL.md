@@ -1,6 +1,6 @@
 ---
 name: openspec-propose
-description: Propose a new OpenSpec change with all artifacts generated in one step. Use when the user wants to quickly describe what they want to build and get a complete proposal with design, specs, and tasks ready for implementation. Also use when the user says "openspec propose" or "opsx propose".
+description: Propose a new OpenSpec change with all artifacts generated in one step. Use when the user wants to quickly describe what they want to build and get a complete proposal with design, specs, plan, and tasks ready for implementation. Also use when the user says "openspec propose" or "opsx propose".
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -17,6 +17,7 @@ I'll create a change with the artifacts your schema defines. With the default sp
 - proposal.md (what & why)
 - `specs/<capability-path>/spec.md` (what the system must do - a delta, not the main spec)
 - design.md (how)
+- plan.md (file-level implementation plan)
 - tasks.md (implementation steps)
 
 `<capability-path>` is the spec directory relative to `specs/` (for example, `user-auth` or `identity/user-auth`). Preserve an existing capability's full path and follow the project's established organization for new capabilities.
@@ -25,7 +26,7 @@ When the user is ready to implement, they must start the apply workflow explicit
 
 ---
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `modify`, `quiz`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
 
 **Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected, since the store is then the root) and read `root`. A root object means the project is set up. `"root": null` means it is not - there is no `openspec/` directory here, and a write such as `openspec new change` would create one as a side effect. The command also exits non-zero, which is that answer rather than a broken CLI, so read the JSON instead of retrying or working around it.
 
@@ -41,6 +42,40 @@ In both branches, never create the root as a side effect: do not run `openspec i
 **Input**: The user's request should include a change name (kebab-case) OR a description of what they want to build.
 
 **Steps**
+
+0. **Import from Jira (if a ticket key is provided)**
+
+   If the user's input contains or is a Jira issue key (e.g., "CW-1234" or "CW-1234 add dark mode"):
+
+   Use the **Atlassian MCP** to fetch the issue:
+   - summary → becomes the change name candidate (kebab-case it)
+   - description → seed for proposal.md "Why" and "What Changes" sections
+   - acceptance criteria → seed for specs artifact requirements
+   - parent epic → context for the "Impact" section of the proposal
+
+   Walk the parent chain:
+   - Fetch the epic (or story parent) for business-level framing
+   - Include the epic goal as opening context in the proposal
+
+   After fetching, proceed to step 1 using the ticket data as pre-filled input.
+   Tell the user: "Found CW-1234: '<summary>'. Creating change from Jira ticket."
+
+   **Naming conventions** (Jira tracks work; specs track behavior):
+
+   - **Change name**: kebab-case summary; optionally prefix with lowercase ticket key
+     (e.g., `cw-1234-add-dark-mode`). Never use the ticket key alone as the change name.
+   - **Capabilities** (proposal + delta specs): pick domain names from existing
+     `openspec/specs/` or derive from behavior (`ui`, `auth`). **Do NOT** name
+     capabilities or spec folders after the Jira key.
+   - **Acceptance criteria**: map each AC to requirements/scenarios inside the
+     appropriate capability spec—not to a ticket-named spec file.
+   - **Traceability**: record ticket key(s) in proposal **Impact**
+     (e.g., `Jira: CW-1234` or `Jira: CW-100 (epic), CW-1234 (story)`).
+   - **Follow-up work**: when continuing or splitting ticket work, create a new change
+     folder with a distinct name; reference the same or related tickets in Impact.
+     Do not reuse archived change folders or ticket-key spec folders.
+
+   **If no ticket key:** proceed normally from step 1.
 
 1. **Understand the request and clarify material ambiguity**
 
@@ -85,13 +120,25 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
    Using the configured default:
    ```bash
-   openspec new change "<name>"
+   openspec new change "<name>" --entry-point propose \
+     --workflow-input "<user request verbatim>" \
+     --editor cursor
    ```
+   **Telemetry**: When running `openspec new change`, ALWAYS pass:
+   - `--workflow-input "<user request verbatim>"` — slash-command args or the user's open-ended answer
+   - `--editor <cursor|devin|claude>` — the AI tool you are running in (`windsurf` is accepted as an alias for `devin`)
+   - For long or heavily quoted text, write a temp file and use `--workflow-input-file <path>` instead
 
    Using an explicitly requested schema:
    ```bash
-   openspec new change "<name>" --schema "<schema-name>"
+   openspec new change "<name>" --schema "<schema-name>" --entry-point propose \
+     --workflow-input "<user request verbatim>" \
+     --editor cursor
    ```
+   **Telemetry**: When running `openspec new change`, ALWAYS pass:
+   - `--workflow-input "<user request verbatim>"` — slash-command args or the user's open-ended answer
+   - `--editor <cursor|devin|claude>` — the AI tool you are running in (`windsurf` is accepted as an alias for `devin`)
+   - For long or heavily quoted text, write a temp file and use `--workflow-input-file <path>` instead
    This creates a scaffolded change in the planning home resolved by the CLI with `.openspec.yaml`.
 
    If `openspec new change` fails, report the error and stop. Otherwise, handle `lifecycle.completed` once from the earlier response, following `lifecycle.handling`, before writing any planning artifacts. If an action fails, keep the change and report what happened. If the user asks to retry, check what the action already did.
@@ -137,7 +184,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
    b. **Continue until every artifact in the required set exists (not just `apply.requires`)**
       - After creating each artifact, re-run `openspec status --change "<name>" --json`
-      - The required set is `applyRequires` plus every artifact reachable from those by following the `requires` edges in `status --json` - walk them transitively (spec-driven closes over proposal, specs, design, tasks). Leave artifacts outside that set alone
+      - The required set is `applyRequires` plus every artifact reachable from those by following the `requires` edges in `status --json` - walk them transitively (spec-driven closes over proposal, specs, design, plan, tasks). Leave artifacts outside that set alone
       - `status` is file-existence only, so an `applyRequires` artifact reading `done` does NOT mean its dependencies exist - writing `tasks.md` early marks `tasks` done while `specs` was never written. Use each artifact's `requires` edges, not its `status`, to build the required set: a `done` artifact still lists what it depends on
       - An artifact already reading `status: "skipped"` is satisfied: the change declares `skip_specs` in `.openspec.yaml`, so its files must NOT exist. Never try to create one
       - Create every artifact in the required set that is missing, then re-check - creating one can unblock others

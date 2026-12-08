@@ -8,6 +8,7 @@
  */
 import * as os from 'node:os';
 import { createRequire } from 'node:module';
+import { trackEvent, trackCommandFailed } from '../telemetry/index.js';
 import type { spawn as nodeSpawn } from 'node:child_process';
 
 import {
@@ -218,6 +219,10 @@ export class WorksetCommand {
       }
 
       await updateWorksetsState((state) => withWorkset(state, workset));
+      await trackEvent('workset_created', {
+        member_count: workset.members.length,
+        has_tool: Boolean(workset.tool),
+      });
 
       if (options.json) {
         printJson({ workset, status: [] });
@@ -456,6 +461,12 @@ export class WorksetCommand {
         );
       }
 
+      await trackEvent('workset_opened', {
+        opener_style: opener.style,
+        member_count: prepared.surviving.length,
+        skipped_count: prepared.skipped.length,
+      });
+
       let result: LaunchResult;
       try {
         result = await launchOpenerCommand(launch);
@@ -539,6 +550,7 @@ export class WorksetCommand {
       }
 
       await removeWorkset(name);
+      await trackEvent('workset_removed');
 
       if (options.json) {
         printJson({ removed: { name }, status: [] });
@@ -547,6 +559,7 @@ export class WorksetCommand {
 
       console.log(`Removed workset '${name}'. Member folders were not touched.`);
     } catch (error) {
+      await trackCommandFailed('workset_remove', error);
       emitFailure(options.json, { removed: null, status: [] }, error, 'workset_error');
     }
   }

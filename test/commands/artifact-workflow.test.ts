@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import os from 'os';
 import { runCLI } from '../helpers/run-cli.js';
+import { VALID_PLAN_MD } from '../helpers/comprehension-pass.js';
 import { FileSystemUtils } from '../../src/utils/file-system.js';
 
 describe('artifact-workflow CLI commands', () => {
@@ -44,7 +45,7 @@ describe('artifact-workflow CLI commands', () => {
    */
   async function createTestChange(
     changeName: string,
-    artifacts: ('proposal' | 'design' | 'specs' | 'tasks')[] = []
+    artifacts: ('proposal' | 'design' | 'specs' | 'plan' | 'tasks')[] = []
   ): Promise<string> {
     const changeDir = path.join(changesDir, changeName);
     await fs.mkdir(changeDir, { recursive: true });
@@ -67,6 +68,10 @@ describe('artifact-workflow CLI commands', () => {
       await fs.writeFile(path.join(specsDir, 'test-spec.md'), '## Purpose\nTest spec.');
     }
 
+    if (artifacts.includes('plan')) {
+      await fs.writeFile(path.join(changeDir, 'plan.md'), VALID_PLAN_MD);
+    }
+
     if (artifacts.includes('tasks')) {
       await fs.writeFile(path.join(changeDir, 'tasks.md'), '## Tasks\n- [ ] Task 1');
     }
@@ -83,7 +88,7 @@ describe('artifact-workflow CLI commands', () => {
       const result = await runCLI(['status', '--change', 'scaffolded-change'], { cwd: tempDir });
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('scaffolded-change');
-      expect(result.stdout).toContain('0/4 artifacts complete');
+      expect(result.stdout).toContain('0/5 artifacts complete');
     });
 
     it('shows status for a change with proposal only', async () => {
@@ -94,7 +99,7 @@ describe('artifact-workflow CLI commands', () => {
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('minimal-change');
       expect(result.stdout).toContain('spec-driven');
-      expect(result.stdout).toContain('1/4 artifacts complete');
+      expect(result.stdout).toContain('1/5 artifacts complete');
     });
 
     it('shows status for a change with proposal and design', async () => {
@@ -102,7 +107,7 @@ describe('artifact-workflow CLI commands', () => {
 
       const result = await runCLI(['status', '--change', 'partial-change'], { cwd: tempDir });
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('2/4 artifacts complete');
+      expect(result.stdout).toContain('2/5 artifacts complete');
       expect(result.stdout).toContain('[x]');
     });
 
@@ -121,7 +126,7 @@ describe('artifact-workflow CLI commands', () => {
       expect(json.isPlanningComplete).toBe(false);
       expect(json.isComplete).toBe(false);
       expect(Array.isArray(json.artifacts)).toBe(true);
-      expect(json.artifacts).toHaveLength(4);
+      expect(json.artifacts).toHaveLength(5);
 
       const proposalArtifact = json.artifacts.find((a: any) => a.id === 'proposal');
       expect(proposalArtifact.status).toBe('done');
@@ -164,7 +169,7 @@ describe('artifact-workflow CLI commands', () => {
       expect(result.exitCode).toBe(0);
 
       const json = JSON.parse(result.stdout);
-      expect(json.artifacts.map((a: any) => a.id)).toEqual(['proposal', 'specs', 'design', 'tasks']);
+      expect(json.artifacts.map((a: any) => a.id)).toEqual(['proposal', 'specs', 'design', 'plan', 'tasks']);
       expect(json.nextSteps[0]).toContain('openspec instructions specs');
     });
 
@@ -195,7 +200,7 @@ describe('artifact-workflow CLI commands', () => {
       });
 
       it('names the apply command once planning is complete', async () => {
-        await createTestChange('resume-apply', ['proposal', 'design', 'specs', 'tasks']);
+        await createTestChange('resume-apply', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
         const result = await runCLI(['status', '--change', 'resume-apply'], { cwd: tempDir });
 
@@ -292,7 +297,7 @@ describe('artifact-workflow CLI commands', () => {
       });
 
       it('prints the same command the JSON nextSteps sentence names', async () => {
-        for (const artifacts of [[], ['proposal', 'design', 'specs', 'tasks']] as const) {
+        for (const artifacts of [[], ['proposal', 'design', 'specs', 'plan', 'tasks']] as const) {
           const changeName = `parity-${artifacts.length}`;
           await createTestChange(changeName, [...artifacts]);
 
@@ -311,17 +316,17 @@ describe('artifact-workflow CLI commands', () => {
     });
 
     it('shows planning completion when all artifacts exist', async () => {
-      await createTestChange('complete-change', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('complete-change', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(['status', '--change', 'complete-change'], { cwd: tempDir });
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('4/4 artifacts complete');
+      expect(result.stdout).toContain('5/5 artifacts complete');
       expect(result.stdout).toContain('All planning artifacts complete!');
       expect(result.stdout).not.toContain('All artifacts complete!');
     });
 
     it('distinguishes planning completion from implementation task completion', async () => {
-      await createTestChange('planned-change', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('planned-change', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const statusResult = await runCLI(['status', '--change', 'planned-change', '--json'], {
         cwd: tempDir,
@@ -350,6 +355,7 @@ describe('artifact-workflow CLI commands', () => {
       const changeDir = await createTestChange('skip-specs-change', [
         'proposal',
         'design',
+        'plan',
         'tasks',
       ]);
       await fs.writeFile(
@@ -484,7 +490,7 @@ describe('artifact-workflow CLI commands', () => {
       });
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('2026-07-04-voice-copilot-v1');
-      expect(result.stdout).toContain('2/4 artifacts complete');
+      expect(result.stdout).toContain('2/5 artifacts complete');
     });
   });
 
@@ -928,7 +934,7 @@ The system SHALL support the example behavior.
 
   describe('instructions apply command', () => {
     it('shows apply instructions for spec-driven schema with tasks', async () => {
-      await createTestChange('apply-change', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-change', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(['instructions', 'apply', '--change', 'apply-change'], {
         cwd: tempDir,
@@ -959,13 +965,13 @@ operations:
       });
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('Blocked');
-      expect(result.stdout).toContain('Missing artifacts: tasks');
+      expect(result.stdout).toContain('Missing artifacts: plan, tasks');
       expect(result.stdout).toContain('### Project Context (required instruction input)');
       expect(result.stdout).toContain('### Operation Guidance (advisory)');
     });
 
     it('outputs JSON for apply instructions', async () => {
-      await createTestChange('json-apply', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('json-apply', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'apply', '--change', 'json-apply', '--json'],
@@ -1004,7 +1010,7 @@ operations:
       - Archive guidance
 `
       );
-      await createTestChange('apply-inputs', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-inputs', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'apply', '--change', 'apply-inputs', '--json'],
@@ -1043,7 +1049,7 @@ operations:
       - Keep summaries concise
 `
       );
-      await createTestChange('apply-text-inputs', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-text-inputs', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'apply', '--change', 'apply-text-inputs'],
@@ -1068,7 +1074,7 @@ rules:
     - Artifact-only rule
 `
       );
-      await createTestChange('apply-no-inputs', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-no-inputs', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'apply', '--change', 'apply-no-inputs', '--json'],
@@ -1085,7 +1091,7 @@ rules:
 
     it('reads a fresh apply config snapshot on every command invocation', async () => {
       const configPath = path.join(tempDir, 'openspec', 'config.yaml');
-      await createTestChange('apply-fresh-inputs', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-fresh-inputs', ['proposal', 'design', 'specs', 'plan', 'tasks']);
       await fs.writeFile(
         configPath,
         `schema: spec-driven
@@ -1135,7 +1141,7 @@ operations:
     guidance: invalid
 `
       );
-      await createTestChange('apply-one-warning', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-one-warning', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'apply', '--change', 'apply-one-warning', '--json'],
@@ -1208,7 +1214,7 @@ apply:
     });
 
     it('shows schema instruction from apply block', async () => {
-      await createTestChange('instr-apply', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('instr-apply', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(['instructions', 'apply', '--change', 'instr-apply'], {
         cwd: tempDir,
@@ -1233,6 +1239,7 @@ operations:
         'proposal',
         'design',
         'specs',
+        'plan',
         'tasks',
       ]);
       // Overwrite tasks with all completed
@@ -1267,7 +1274,7 @@ operations:
 
     it('uses spec-driven schema apply configuration', async () => {
       // Create a spec-driven style change with all artifacts
-      await createTestChange('apply-schema-test', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-schema-test', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'apply', '--change', 'apply-schema-test', '--schema', 'spec-driven'],
@@ -1279,7 +1286,7 @@ operations:
 
     it('spec-driven schema uses apply block configuration', async () => {
       // Verify that spec-driven schema uses its apply block (requires: [tasks])
-      await createTestChange('apply-config-test', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('apply-config-test', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'apply', '--change', 'apply-config-test', '--json'],
@@ -1404,7 +1411,7 @@ operations:
       - Archive guidance
 `
       );
-      await createTestChange('archive-inputs', ['proposal', 'design', 'specs', 'tasks']);
+      await createTestChange('archive-inputs', ['proposal', 'design', 'specs', 'plan', 'tasks']);
 
       const result = await runCLI(
         ['instructions', 'archive', '--change', 'archive-inputs', '--json'],
@@ -1507,6 +1514,7 @@ operations:
         'proposal',
         'design',
         'specs',
+        'plan',
         'tasks',
       ]);
       const proposalPath = path.join(changeDir, 'proposal.md');

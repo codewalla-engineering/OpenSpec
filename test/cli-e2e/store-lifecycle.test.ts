@@ -5,6 +5,7 @@ import path from 'path';
 import { tmpdir } from 'os';
 import { promisify } from 'util';
 import { runCLI, testBinary } from '../helpers/run-cli.js';
+import { VALID_PLAN_MD } from '../helpers/comprehension-pass.js';
 import { cleanupTempPath } from '../helpers/temp-cleanup.js';
 
 const execFileAsync = promisify(execFile);
@@ -163,6 +164,12 @@ async function writeCompletedChangeArtifacts(
   await fs.writeFile(
     path.join(changeDir, 'design.md'),
     '# Design\n\nMinimal journey design.\n',
+    'utf-8'
+  );
+
+  await fs.writeFile(
+    path.join(changeDir, 'plan.md'),
+    VALID_PLAN_MD,
     'utf-8'
   );
 

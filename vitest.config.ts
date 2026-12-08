@@ -33,15 +33,15 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     globalSetup: './vitest.setup.ts',
+    setupFiles: ['./test/setup-env.ts'],
     // Opt the suite out of telemetry. Many tests spawn the real CLI, which runs
     // the preAction hook like any user invocation: it would persist an
-    // anonymousId into the developer's *real* global config and POST a
+    // identity into the developer's *real* global config and POST a
     // command_executed event per spawn. Workers inherit this env, and so do the
     // CLI child processes they spawn. Telemetry's own tests delete these vars
     // before asserting, so they are unaffected.
     env: {
-      OPENSPEC_TELEMETRY: '0',
-      DO_NOT_TRACK: '1',
+      OPENSPEC_TELEMETRY_DISABLE: '1',
       HOME: testHome,
       USERPROFILE: testHome,
       XDG_CONFIG_HOME: path.join(testHome, '.config'),

@@ -12,6 +12,8 @@ import { registerStoreCommand } from './commands/store.js';
 import { registerDoctorCommand } from './commands/doctor.js';
 import { registerContextCommand } from './commands/context.js';
 import { registerWorksetCommand } from './commands/workset.js';
+import { registerModifyCommand } from '../commands/modify.js';
+import { registerQuizCommand } from '../commands/quiz.js';
 import { DEFAULT_SCHEMA } from '../commands/workflow/default-schema.js';
 import type {
   StatusOptions,
@@ -131,6 +133,32 @@ export function isTabCompletionRun(commandPath: string): boolean {
   return commandPath === '__complete';
 }
 
+function exitTelemetryIdentityRequired(
+  error: { code: string; message: string },
+  json: boolean
+): never {
+  if (json) {
+    console.log(
+      JSON.stringify(
+        {
+          status: [
+            {
+              severity: 'error',
+              code: error.code,
+              message: error.message,
+            },
+          ],
+        },
+        null,
+        2
+      )
+    );
+  } else {
+    console.error(`Error: ${error.message}`);
+  }
+  process.exit(1);
+}
+
 /**
  * True when the first-run completions tip must be deferred rather than shown.
  *
@@ -211,16 +239,32 @@ program.hook('preAction', async (thisCommand, actionCommand) => {
     return;
   }
 
-  // Show first-run telemetry notice (if not seen). It's written to stderr, so it
-  // never pollutes stdout — but --json runs still defer it (see isJsonRun) so the
-  // very first invocation stays free of any incidental output on either stream.
-  const { maybeShowTelemetryNotice, trackCommand } = await import('../telemetry/index.js');
-  await maybeShowTelemetryNotice({ silent: isJsonRun(actionCommand) });
+  // Codewalla telemetry: mandatory identified PostHog. `__complete` returned
+  // above so Tab presses never hit the identity gate or flush.
+  const {
+    requireTelemetryIdentity,
+    TelemetryIdentityRequiredError,
+    trackCommand,
+  } = await import('../telemetry/index.js');
+  const { resolveTelemetryCommandPath, buildCommandTelemetryContext } = await import(
+    '../telemetry/command-context.js'
+  );
 
-  // Track command execution (use actionCommand to get the actual subcommand)
-  const commandPath = getCommandPath(actionCommand);
+  const commandPath = resolveTelemetryCommandPath(getCommandPath(actionCommand), actionCommand);
+  const isBootstrap = commandPath === 'init' || commandPath === 'update';
 
-  await trackCommand(commandPath, version);
+  if (!isBootstrap) {
+    try {
+      await requireTelemetryIdentity();
+    } catch (error) {
+      if (error instanceof TelemetryIdentityRequiredError) {
+        exitTelemetryIdentityRequired(error, isJsonRun(actionCommand));
+      }
+      throw error;
+    }
+  }
+
+  await trackCommand(commandPath, version, buildCommandTelemetryContext(actionCommand));
 });
 
 // Shutdown telemetry after command completes
@@ -642,6 +686,8 @@ registerStoreCommand(program);
 registerDoctorCommand(program);
 registerContextCommand(program);
 registerWorksetCommand(program);
+registerModifyCommand(program);
+registerQuizCommand(program);
 
 // Top-level validate command
 program
@@ -821,6 +867,14 @@ program
   .option('--change <id>', 'Change name')
   .option('--schema <name>', 'Schema override (auto-detected from config.yaml)')
   .option('--json', 'Output as JSON')
+  .option('--record-comprehension-pass', 'Record a successful comprehension quiz pass (use with instructions apply)')
+  .option('--score <percent>', 'Quiz score 0-100 (required with --record-comprehension-pass)', parseInt)
+  .option('--attempt <n>', 'Quiz attempt number', parseInt)
+  .option('--question-count <n>', 'Number of quiz questions taken', parseInt)
+  .option('--artifact <id>', 'Source artifact to modify (use with: instructions modify)')
+  .option('--workflow-input <text>', 'User modify request for telemetry (use with: instructions modify)')
+  .option('--workflow-input-file <path>', 'Read modify request from a file (use with: instructions modify)')
+  .option('--editor <tool>', 'AI editor used (cursor, devin, claude)')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())
   .action(async (artifactId: string | undefined, options: InstructionsOptions) => {
@@ -830,6 +884,7 @@ program
         archiveInstructionsCommand,
         createInstructionsCommand,
         instructionsCommand,
+        modifyInstructionsCommand,
       } = await import('../commands/workflow/instructions.js');
       // Workflow instruction surfaces are reserved command branches, not artifacts.
       // `create` takes no --change or --schema, so with either flag it stays an
@@ -840,6 +895,8 @@ program
         await applyInstructionsCommand(options);
       } else if (artifactId === 'archive') {
         await archiveInstructionsCommand(options);
+      } else if (artifactId === 'modify') {
+        await modifyInstructionsCommand(options);
       } else {
         await instructionsCommand(artifactId, options);
       }
@@ -921,6 +978,10 @@ newCmd
   .option('--description <text>', 'Description to add to README.md')
   .option('--goal <text>', 'Optional goal metadata to store with the change')
   .option('--schema <name>', `Workflow schema to use (default: ${DEFAULT_SCHEMA})`)
+  .option('--entry-point <point>', 'Workflow entry point (propose, new, ff, manual)', 'manual')
+  .option('--workflow-input <text>', 'User workflow intent for telemetry (verbatim chat/slash input)')
+  .option('--workflow-input-file <path>', 'Read workflow intent from a file for telemetry')
+  .option('--editor <tool>', 'AI editor used (cursor, devin, claude)')
   .option('--json', 'Output as JSON')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())

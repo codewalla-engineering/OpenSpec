@@ -269,6 +269,122 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         description: 'Schema override',
         takesValue: true,
       },
+      {
+        name: 'record-comprehension-pass',
+        description: 'Record a successful comprehension quiz pass (use with instructions apply)',
+      },
+      {
+        name: 'score',
+        description: 'Quiz score 0-100 (required with --record-comprehension-pass)',
+        takesValue: true,
+      },
+      {
+        name: 'attempt',
+        description: 'Quiz attempt number',
+        takesValue: true,
+      },
+      {
+        name: 'question-count',
+        description: 'Number of quiz questions taken',
+        takesValue: true,
+      },
+      {
+        name: 'artifact',
+        description: 'Source artifact to modify (use with: instructions modify)',
+        takesValue: true,
+      },
+      {
+        name: 'workflow-input',
+        description: 'User modify request for telemetry (use with: instructions modify)',
+        takesValue: true,
+      },
+      {
+        name: 'workflow-input-file',
+        description: 'Read modify request from a file (use with: instructions modify)',
+        takesValue: true,
+      },
+      {
+        name: 'editor',
+        description: 'AI editor used (cursor, devin, claude)',
+        takesValue: true,
+      },
+      COMMON_FLAGS.json,
+      COMMON_FLAGS.store,
+    ],
+  },
+  {
+    name: 'modify',
+    description: 'Modify planning artifacts before implementation starts',
+    acceptsPositional: true,
+    positionals: [{ name: 'change', optional: true }],
+    flags: [
+      {
+        name: 'change',
+        description: 'Change name',
+        takesValue: true,
+      },
+      {
+        name: 'artifact',
+        description: 'Source artifact to modify (proposal, specs, design, plan, tasks)',
+        takesValue: true,
+      },
+      {
+        name: 'workflow-input',
+        description: 'User modify request for telemetry',
+        takesValue: true,
+      },
+      {
+        name: 'workflow-input-file',
+        description: 'Read modify request from a file',
+        takesValue: true,
+      },
+      {
+        name: 'editor',
+        description: 'AI editor used (cursor, devin, claude)',
+        takesValue: true,
+      },
+      {
+        name: 'schema',
+        description: 'Schema override (auto-detected from config.yaml)',
+        takesValue: true,
+      },
+      COMMON_FLAGS.json,
+      COMMON_FLAGS.store,
+    ],
+  },
+  {
+    name: 'quiz',
+    description: 'Record a comprehension quiz pass for a change',
+    flags: [
+      {
+        name: 'change',
+        description: 'Change name',
+        takesValue: true,
+      },
+      {
+        name: 'record-pass',
+        description: 'Record a quiz pass',
+      },
+      {
+        name: 'score',
+        description: 'Score percentage (0-100)',
+        takesValue: true,
+      },
+      {
+        name: 'attempt',
+        description: 'Quiz attempt number',
+        takesValue: true,
+      },
+      {
+        name: 'question-count',
+        description: 'Number of quiz questions taken',
+        takesValue: true,
+      },
+      {
+        name: 'schema',
+        description: 'Schema override (auto-detected from config.yaml)',
+        takesValue: true,
+      },
       COMMON_FLAGS.json,
       COMMON_FLAGS.store,
     ],
@@ -337,6 +453,26 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
           {
             name: 'schema',
             description: 'Workflow schema to use',
+            takesValue: true,
+          },
+          {
+            name: 'entry-point',
+            description: 'Workflow entry point (propose, new, ff, manual)',
+            takesValue: true,
+          },
+          {
+            name: 'workflow-input',
+            description: 'User workflow intent for telemetry',
+            takesValue: true,
+          },
+          {
+            name: 'workflow-input-file',
+            description: 'Read workflow intent from a file for telemetry',
+            takesValue: true,
+          },
+          {
+            name: 'editor',
+            description: 'AI editor used (cursor, devin, claude)',
             takesValue: true,
           },
           COMMON_FLAGS.json,

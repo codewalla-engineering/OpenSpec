@@ -7,6 +7,7 @@ import {
   printApplyInstructionsText,
 } from '../../src/commands/workflow/instructions.js';
 import { Validator } from '../../src/core/validation/validator.js';
+import { recordSpecDrivenComprehensionPass, VALID_PLAN_MD } from '../helpers/comprehension-pass.js';
 
 /**
  * Apply gates on the schema's `apply.requires` (tasks) alone, so a change whose
@@ -23,6 +24,7 @@ describe('generateApplyInstructions warnings', () => {
     fs.mkdirSync(changeDir, { recursive: true });
     fs.writeFileSync(path.join(changeDir, '.openspec.yaml'), 'schema: spec-driven\n');
     fs.writeFileSync(path.join(changeDir, 'proposal.md'), '## Why\nx\n');
+    fs.writeFileSync(path.join(changeDir, 'plan.md'), VALID_PLAN_MD);
   });
 
   afterEach(() => {
@@ -68,6 +70,7 @@ describe('generateApplyInstructions warnings', () => {
   it('stays quiet once the change has a delta spec', async () => {
     writeTasks();
     writeSpecs();
+    recordSpecDrivenComprehensionPass(changeDir);
 
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
 
@@ -269,6 +272,7 @@ describe('generateApplyInstructions warnings', () => {
   it('stays quiet about exactly the state the validator accepts', async () => {
     writeTasks();
     writeSpecs();
+    recordSpecDrivenComprehensionPass(changeDir);
     const quiet = await generateApplyInstructions(tempDir, 'my-change');
     const accepted = await new Validator().validateChangeDeltaSpecs(changeDir);
 
@@ -279,6 +283,7 @@ describe('generateApplyInstructions warnings', () => {
   it('prints no warnings section when there is nothing to warn about', async () => {
     writeTasks();
     writeSpecs();
+    recordSpecDrivenComprehensionPass(changeDir);
     const instructions = await generateApplyInstructions(tempDir, 'my-change');
 
     const lines: string[] = [];

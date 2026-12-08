@@ -107,7 +107,7 @@ export function readRawConfig(): Record<string, unknown> | null {
  *
  * Deciding whether to show the tip costs a `ps` spawn and a stat, and a sibling
  * `openspec` process can write the same file in that window — on a first run
- * that is exactly when telemetry mints `anonymousId`. Re-reading here keeps the
+ * that is exactly when `init` records the user's setup. Re-reading here keeps the
  * write down to this one key, and the rename keeps a reader from ever seeing a
  * half-written config.
  */

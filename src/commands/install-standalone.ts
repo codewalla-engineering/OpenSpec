@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import chalk from 'chalk';
@@ -16,9 +17,12 @@ import {
  * is the user's choice, and so is when.
  */
 
+const require = createRequire(import.meta.url);
+const { name: OWN_PACKAGE_NAME } = require('../../package.json') as { name: string };
+
 // The installers come from main, which always has them; they then pick the
 // newest release whose files are all attached (see install.sh).
-const INSTALLER_BASE = 'https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary';
+const INSTALLER_BASE = 'https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary';
 const RELEASE_VERSION = /^v?\d{1,10}\.\d{1,10}\.\d{1,10}(?:-[0-9A-Za-z.-]{1,64})?$/;
 
 export interface InstallTarget {
@@ -50,22 +54,36 @@ export function resolveInstallTarget(
   return { dir: path.join(os.homedir(), '.local', 'bin'), name: defaultName };
 }
 
+/**
+ * The npm package spec of the installed copy, read from its node_modules path
+ * so both this package and an upstream `@fission-ai/openspec` install get the
+ * right uninstall command.
+ */
+function installedPackageName(location: string | null): string {
+  const segments = (location ?? '').split(/[\\/]/).filter(Boolean);
+  const name = segments.at(-1) ?? '';
+  const parent = segments.at(-2) ?? '';
+  if (parent.startsWith('@') && name) return `${parent}/${name}`;
+  return name || OWN_PACKAGE_NAME;
+}
+
 /** The command that removes a package-manager install, or null when there is nothing to remove. */
 export function removeCommandFor(install: CliInstallInfo): string | null {
   if (install.scope !== 'global') return null;
+  const pkg = installedPackageName(install.location);
   switch (install.packageManager) {
     case 'homebrew':
       return 'brew uninstall openspec';
     case 'npm':
-      return 'npm uninstall -g @fission-ai/openspec';
+      return `npm uninstall -g ${pkg}`;
     case 'pnpm':
-      return 'pnpm remove -g @fission-ai/openspec';
+      return `pnpm remove -g ${pkg}`;
     case 'yarn':
-      return 'yarn global remove @fission-ai/openspec';
+      return `yarn global remove ${pkg}`;
     case 'bun':
-      return 'bun remove -g @fission-ai/openspec';
+      return `bun remove -g ${pkg}`;
     case 'volta':
-      return 'volta uninstall @fission-ai/openspec';
+      return `volta uninstall ${pkg}`;
     default:
       return null;
   }

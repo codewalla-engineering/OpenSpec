@@ -89,7 +89,7 @@ describe('change status policy - next step', () => {
       expect(step).toEqual({
         command: 'openspec instructions apply --change "add-dark-mode" --json',
         sentence:
-          'All planning artifacts are complete. Run openspec instructions apply --change "add-dark-mode" --json to inspect implementation progress.',
+          'All planning artifacts are complete. Run openspec instructions apply --change "add-dark-mode" --json to inspect implementation progress, or /opsx:modify to revise artifacts.',
       });
     });
   });

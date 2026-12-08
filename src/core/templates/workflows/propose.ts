@@ -8,6 +8,8 @@ import type { SkillTemplate, CommandTemplate } from '../types.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
 import { CREATE_BEFORE_CHECKPOINT, CREATE_COMPLETED_CHECKPOINT } from './create-checkpoint.js';
+import { ATLASSIAN_PROPOSE_GUIDANCE } from './mcp-guidance.js';
+import { TELEMETRY_WORKFLOW_INPUT_GUIDANCE } from './user-prompt-guidance.js';
 
 const SKILL_APPLY_HANDOFF =
   'ask me to apply it';
@@ -18,7 +20,7 @@ const COMMAND_APPLY_HANDOFF =
 export function getOpsxProposeSkillTemplate(): SkillTemplate {
   return {
     name: 'openspec-propose',
-    description: 'Propose a new OpenSpec change with all artifacts generated in one step. Use when the user wants to quickly describe what they want to build and get a complete proposal with design, specs, and tasks ready for implementation. Also use when the user says "openspec propose" or "opsx propose".',
+    description: 'Propose a new OpenSpec change with all artifacts generated in one step. Use when the user wants to quickly describe what they want to build and get a complete proposal with design, specs, plan, and tasks ready for implementation. Also use when the user says "openspec propose" or "opsx propose".',
     instructions: `Propose a new change - create the change and generate all artifacts in one step.
 
 **Planning boundary**: This workflow creates planning artifacts only. The user request that selected or triggered this workflow authorizes planning only, even if it asks to build or fix something. Do not edit project code. After the planning artifacts are complete, stop. Do not start implementation in the same response, even if the initial request asks for it. Wait for a new user request after the artifacts are presented; then start the apply workflow.
@@ -27,6 +29,7 @@ I'll create a change with the artifacts your schema defines. With the default sp
 - proposal.md (what & why)
 - \`specs/<capability-path>/spec.md\` (what the system must do - a delta, not the main spec)
 - design.md (how)
+- plan.md (file-level implementation plan)
 - tasks.md (implementation steps)
 
 \`<capability-path>\` is the spec directory relative to \`specs/\` (for example, \`user-auth\` or \`identity/user-auth\`). Preserve an existing capability's full path and follow the project's established organization for new capabilities.
@@ -42,6 +45,8 @@ ${PROJECT_ROOT_GUARD}
 **Input**: The user's request should include a change name (kebab-case) OR a description of what they want to build.
 
 **Steps**
+
+${ATLASSIAN_PROPOSE_GUIDANCE}
 
 1. **Understand the request and clarify material ambiguity**
 
@@ -86,13 +91,19 @@ ${PROJECT_ROOT_GUARD}
 
    Using the configured default:
    \`\`\`bash
-   openspec new change "<name>"
+   openspec new change "<name>" --entry-point propose \\
+     --workflow-input "<user request verbatim>" \\
+     --editor cursor
    \`\`\`
+   ${TELEMETRY_WORKFLOW_INPUT_GUIDANCE}
 
    Using an explicitly requested schema:
    \`\`\`bash
-   openspec new change "<name>" --schema "<schema-name>"
+   openspec new change "<name>" --schema "<schema-name>" --entry-point propose \\
+     --workflow-input "<user request verbatim>" \\
+     --editor cursor
    \`\`\`
+   ${TELEMETRY_WORKFLOW_INPUT_GUIDANCE}
    This creates a scaffolded change in the planning home resolved by the CLI with \`.openspec.yaml\`.
 
    ${CREATE_COMPLETED_CHECKPOINT}
@@ -138,7 +149,7 @@ ${PROJECT_ROOT_GUARD}
 
    b. **Continue until every artifact in the required set exists (not just \`apply.requires\`)**
       - After creating each artifact, re-run \`openspec status --change "<name>" --json\`
-      - The required set is \`applyRequires\` plus every artifact reachable from those by following the \`requires\` edges in \`status --json\` - walk them transitively (spec-driven closes over proposal, specs, design, tasks). Leave artifacts outside that set alone
+      - The required set is \`applyRequires\` plus every artifact reachable from those by following the \`requires\` edges in \`status --json\` - walk them transitively (spec-driven closes over proposal, specs, design, plan, tasks). Leave artifacts outside that set alone
       - \`status\` is file-existence only, so an \`applyRequires\` artifact reading \`done\` does NOT mean its dependencies exist - writing \`tasks.md\` early marks \`tasks\` done while \`specs\` was never written. Use each artifact's \`requires\` edges, not its \`status\`, to build the required set: a \`done\` artifact still lists what it depends on
       - An artifact already reading \`status: "skipped"\` is satisfied: the change declares \`skip_specs\` in \`.openspec.yaml\`, so its files must NOT exist. Never try to create one
       - Create every artifact in the required set that is missing, then re-check - creating one can unblock others
@@ -202,6 +213,7 @@ I'll create a change with the artifacts your schema defines. With the default sp
 - proposal.md (what & why)
 - \`specs/<capability-path>/spec.md\` (what the system must do - a delta, not the main spec)
 - design.md (how)
+- plan.md (file-level implementation plan)
 - tasks.md (implementation steps)
 
 \`<capability-path>\` is the spec directory relative to \`specs/\` (for example, \`user-auth\` or \`identity/user-auth\`). Preserve an existing capability's full path and follow the project's established organization for new capabilities.
@@ -217,6 +229,8 @@ ${PROJECT_ROOT_GUARD}
 **Input**: The argument after \`/opsx:propose\` is the change name (kebab-case), OR a description of what the user wants to build.
 
 **Steps**
+
+${ATLASSIAN_PROPOSE_GUIDANCE}
 
 1. **Understand the request and clarify material ambiguity**
 
@@ -261,13 +275,19 @@ ${PROJECT_ROOT_GUARD}
 
    Using the configured default:
    \`\`\`bash
-   openspec new change "<name>"
+   openspec new change "<name>" --entry-point propose \\
+     --workflow-input "<user request verbatim>" \\
+     --editor cursor
    \`\`\`
+   ${TELEMETRY_WORKFLOW_INPUT_GUIDANCE}
 
    Using an explicitly requested schema:
    \`\`\`bash
-   openspec new change "<name>" --schema "<schema-name>"
+   openspec new change "<name>" --schema "<schema-name>" --entry-point propose \\
+     --workflow-input "<user request verbatim>" \\
+     --editor cursor
    \`\`\`
+   ${TELEMETRY_WORKFLOW_INPUT_GUIDANCE}
    This creates a scaffolded change in the planning home resolved by the CLI with \`.openspec.yaml\`.
 
    ${CREATE_COMPLETED_CHECKPOINT}
@@ -313,7 +333,7 @@ ${PROJECT_ROOT_GUARD}
 
    b. **Continue until every artifact in the required set exists (not just \`apply.requires\`)**
       - After creating each artifact, re-run \`openspec status --change "<name>" --json\`
-      - The required set is \`applyRequires\` plus every artifact reachable from those by following the \`requires\` edges in \`status --json\` - walk them transitively (spec-driven closes over proposal, specs, design, tasks). Leave artifacts outside that set alone
+      - The required set is \`applyRequires\` plus every artifact reachable from those by following the \`requires\` edges in \`status --json\` - walk them transitively (spec-driven closes over proposal, specs, design, plan, tasks). Leave artifacts outside that set alone
       - \`status\` is file-existence only, so an \`applyRequires\` artifact reading \`done\` does NOT mean its dependencies exist - writing \`tasks.md\` early marks \`tasks\` done while \`specs\` was never written. Use each artifact's \`requires\` edges, not its \`status\`, to build the required set: a \`done\` artifact still lists what it depends on
       - An artifact already reading \`status: "skipped"\` is satisfied: the change declares \`skip_specs\` in \`.openspec.yaml\`, so its files must NOT exist. Never try to create one
       - Create every artifact in the required set that is missing, then re-check - creating one can unblock others

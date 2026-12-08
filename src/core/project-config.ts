@@ -508,6 +508,14 @@ export function readProjectConfig(projectRoot: string): ProjectConfig | null {
       }
     }
 
+    if (raw.comprehension !== undefined) {
+      // The comprehension gate is mandatory and not customizable. Surface a
+      // warning so a config author isn't confused about why it still applies.
+      console.warn(
+        `Warning: ignoring 'comprehension' field in ${configPathForWarnings(projectRoot)} (the apply comprehension gate is always enabled and not configurable).`
+      );
+    }
+
     // Return partial config even if some fields failed
     return Object.keys(config).length > 0 ? (config as ProjectConfig) : null;
   } catch (error) {

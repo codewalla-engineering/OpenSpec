@@ -6,24 +6,25 @@
 
 ## Artifacts
 
-The workflow drafts four artifacts:
+The workflow drafts five artifacts:
 
 | Artifact | File | Purpose |
 |---|---|---|
 | [`proposal`](#proposalmd) | `proposal.md` | Why the change is needed |
 | [`specs`](#delta-specs-specmd) | `specs/<capability-path>/spec.md`, one per capability | What behavior changes |
 | [`design`](#designmd) | `design.md` | How to build it |
+| [`plan`](#planmd) | `plan.md` | The file-level implementation plan |
 | [`tasks`](#tasksmd) | `tasks.md` | The implementation checklist |
 
 ## Drafting order
 
 ```text
              ┌─ specs ──┐
-proposal ────┤          ├── tasks ── apply
+proposal ────┤          ├── plan ── tasks ── apply
              └─ design ─┘
 ```
 
-Proposal comes first. Specs and design follow in either order, and tasks needs both. Implementation ([apply](#apply)) starts once `tasks.md` is in place.
+Proposal comes first. Specs and design follow in either order, plan needs both, and tasks needs plan. Implementation ([apply](#apply)) starts once `tasks.md` is in place.
 
 Two artifacts can be skipped:
 
@@ -42,6 +43,7 @@ openspec/changes/add-user-auth/
 │   └── user-auth/
 │       └── spec.md     one delta spec per capability
 ├── design.md
+├── plan.md
 └── tasks.md
 ```
 
@@ -103,7 +105,12 @@ Sections:
 - **Capabilities**: Identify which specs will be created or modified:
   - **New Capabilities**: List capabilities being introduced. Each becomes a new `specs/<capability-path>/spec.md`. Name each capability for a durable system behavior (for example, `user-auth`), not the work in this change (for example, `add-login-endpoint`). Choose a cohesive boundary that can own related requirements as the system evolves; avoid broad catch-all capabilities. Use kebab-case for path segments you introduce (e.g., `user-auth` or `identity/user-auth`) and follow the project's existing spec organization.
   - **Modified Capabilities**: List existing capabilities whose REQUIREMENTS are changing. Only include if spec-level behavior changes (not just implementation details). Each needs a delta spec file. Use the exact existing path under `openspec/specs/`. Leave empty if no requirement changes.
-- **Impact**: Affected code, APIs, dependencies, or systems.
+- **Impact**: Affected code, APIs, dependencies, or systems. If importing from
+  Jira, record ticket key(s) here (e.g., `Jira: CW-1234`) for traceability.
+
+When importing from Jira: name capabilities by behavioral domain (e.g., `ui`,
+`user-auth`), not by ticket key. Reference the ticket in Impact, not in
+capability names.
 
 IMPORTANT: The Capabilities section is critical. It creates the contract between
 proposal and specs phases. Research existing specs before filling this in:
@@ -132,7 +139,7 @@ Do not invent a requirement just to satisfy validation.
 Keep it concise (1-2 pages). Focus on the "why" not the "how" -
 implementation details belong in design.md.
 
-This is the foundation - specs, design, and tasks all build on this.
+This is the foundation - specs, design, plan, and tasks all build on this.
 ```
 
 ## Delta specs (spec.md)
@@ -206,6 +213,9 @@ There must be at least one spec file unless the change's `.openspec.yaml`
 sets `skip_specs: true` (no spec-level behavior change) - `openspec validate`
 rejects a zero-delta change without that marker. If the proposal lists no
 capabilities and `skip_specs` is not set, revisit the proposal first.
+
+When Jira acceptance criteria exist: translate them into requirements under the
+capability folders listed in the proposal. Never create specs/<ticket-key>/.
 
 Delta operations (use ## headers):
 - **ADDED Requirements**: New capabilities
@@ -340,6 +350,54 @@ if a section would only restate them, point to them instead.
 Good design docs explain the "why" behind technical decisions.
 ```
 
+## plan.md
+
+The file-level implementation plan: which files change, in what order, and how to verify. [tasks](#tasksmd) breaks it into checkable work.
+
+### Structure
+
+The template the agent receives as the output format ([templates/plan.md](https://github.com/Fission-AI/OpenSpec/blob/main/schemas/spec-driven/templates/plan.md)):
+
+```md
+## Code Map
+
+<!-- files to create/modify/delete -->
+
+## Implementation Order
+
+<!-- sequenced steps at file/module level -->
+
+## Test Plan
+
+<!-- how to verify -->
+
+## Risks
+
+<!-- [Risk] → Mitigation -->
+
+## Done Definition
+
+<!-- objective completion criteria -->
+```
+
+### Instructions
+
+The instruction sent to the agent when it drafts this artifact (from [schema.yaml](https://github.com/Fission-AI/OpenSpec/blob/main/schemas/spec-driven/schema.yaml)):
+
+```md
+Create a concrete implementation plan from design and specs.
+
+Sections:
+- **Code map**: Files to create, modify, or delete
+- **Implementation order**: Sequenced steps at file/module level
+- **Test plan**: How to verify the change
+- **Risks**: Known risks with mitigations ([Risk] → Mitigation)
+- **Done definition**: Objective criteria for completion
+
+Do NOT restate behavioral requirements — link to specs.
+Do NOT duplicate design decisions — reference design.md.
+```
+
 ## tasks.md
 
 Breaks the implementation into checkable tasks. [apply](#apply) tracks progress here.
@@ -426,7 +484,9 @@ When applicable, append workflow follow-up as plain bullets, for example:
 - Verify the archived result.
 ```
 
-Reference specs for what needs to be built, design for how to build it.
+Derive tasks from plan.md code map. Reference specs for what to build,
+design for architectural decisions, and plan for file-level targets.
+Include file/module references where helpful.
 ````
 
 ## Apply
@@ -443,7 +503,7 @@ The apply settings (from [schema.yaml](https://github.com/Fission-AI/OpenSpec/bl
 
 ```yaml
 apply:
-  requires: [tasks]
+  requires: [plan, tasks]
   tracks: tasks.md
   # instruction: shown below
 ```
@@ -499,7 +559,7 @@ artifacts:
       - design
 
 apply:
-  requires: [tasks]
+  requires: [plan, tasks]
   tracks: tasks.md
   # instruction: shown in full under Apply above
 ```
