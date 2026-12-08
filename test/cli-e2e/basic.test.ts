@@ -95,15 +95,15 @@ describe('openspec CLI e2e basics', () => {
     expect(normalizedOutput).toContain('--language <language>');
   });
 
-  it('shows maintenance-mode guidance in archive help', async () => {
+  it('points agents at the archive skill in archive help', async () => {
     const result = await runCLI(['archive', '--help']);
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toBe('');
 
     const normalizedOutput = result.stdout.replace(/\s+/g, ' ').trim();
     expect(normalizedOutput).toContain('Archive a completed change and update main specs');
-    expect(normalizedOutput).toContain('deterministic spec merge is in maintenance mode');
-    expect(normalizedOutput).toContain('Existing CLI workflows remain supported');
+    expect(normalizedOutput).toContain('use the archive skill');
+    expect(normalizedOutput).toContain('openspec archive <name> --json --yes');
     expect(normalizedOutput).toContain('https://github.com/Fission-AI/OpenSpec/issues/2033');
   });
 

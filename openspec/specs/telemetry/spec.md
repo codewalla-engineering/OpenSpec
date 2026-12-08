@@ -3,9 +3,7 @@
 ## Purpose
 
 This spec defines how the Codewalla OpenSpec distribution collects identified usage telemetry to help improve the tool. It governs the `src/telemetry/` module, which handles PostHog integration, privacy-preserving event design, mandatory identity collection, caller detection, and workflow funnel events. The spec ensures telemetry is identified, minimal, and consistent across upstream and fork commands.
-
 ## Requirements
-
 ### Requirement: Command execution tracking
 The system SHALL send a `command_executed` event to the Codewalla PostHog project when any CLI command executes with a configured identity, including the command name and OpenSpec version as properties.
 
@@ -142,11 +140,15 @@ The system SHALL emit correlated workflow events per change: `workflow_started`,
 - **THEN** the system emits `change_archived` with `duration_since_start_ms` and revision aggregates
 
 ### Requirement: Comprehension events
-The system SHALL emit comprehension gate and attempt events with enough detail to analyze quiz outcomes while preventing agents from self-certifying passes.
+The system SHALL emit comprehension gate and attempt events with enough detail to analyze quiz outcomes, including verification attribution that distinguishes human-verified passes from agent-claimed passes.
 
 #### Scenario: Comprehension attempt timeline
-- **WHEN** a user records comprehension pass attempts with `--record-comprehension-pass` or `openspec quiz --record-pass`
+- **WHEN** a user records comprehension pass attempts with `--record-comprehension-pass` or `openspec quiz --record-pass`, flagged or unflagged
 - **THEN** each attempt emits one `comprehension_attempt` event with attempt, score, result, failure count, and recorded-by fields
+
+#### Scenario: Claimed pass attribution
+- **WHEN** a pass is recorded via the claimed flag by an agent caller
+- **THEN** the `comprehension_attempt` event identifies the pass as agent-claimed and unverified so analytics can segment verified from claimed passes
 
 #### Scenario: Gate deduplication
 - **WHEN** apply instructions are fetched repeatedly without a change in gate pass state or best score
@@ -165,3 +167,4 @@ The system SHALL document that `change_archived`, `spec_delta_applied`, and `imp
 #### Scenario: Gap documented
 - **WHEN** a maintainer reads `docs/codewalla-custom-features.md`
 - **THEN** the archive telemetry coverage note is present
+

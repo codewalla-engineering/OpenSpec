@@ -106,6 +106,7 @@ export interface ApplyInstructionsOptions {
   score?: number;
   attempt?: number;
   questionCount?: number;
+  claimed?: boolean;
 }
 
 export interface ModifyInstructionsOptions extends InstructionsOptions {
@@ -641,6 +642,7 @@ async function emitComprehensionAttemptAfterPass(params: {
   questionCount: number;
   contextFiles: Record<string, string[]>;
   applyReadyEmitted: boolean;
+  verified?: boolean;
 }): Promise<void> {
   await trackComprehensionAttempt({
     changeDir: params.changeDir,
@@ -652,6 +654,7 @@ async function emitComprehensionAttemptAfterPass(params: {
     passed: true,
     failureCountBefore: params.failureCountBefore,
     nextMilestone: params.applyReadyEmitted ? 'apply_ready' : undefined,
+    verified: params.verified,
     contextFiles: params.contextFiles,
   });
 }
@@ -957,9 +960,12 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
       // carry DEVIN_*/CURSOR_* markers anyway. The attempt is still stamped
       // recorded_by so automated recordings are visible in telemetry.
       const recordingCaller = detectCaller();
-      if (recordingCaller === 'devin' || recordingCaller === 'cursor-agent' || recordingCaller === 'ci') {
+      if (
+        !options.claimed &&
+        (recordingCaller === 'devin' || recordingCaller === 'cursor-agent' || recordingCaller === 'ci')
+      ) {
         spinner?.stop();
-        const message = `Comprehension passes must be recorded by a human running the CLI interactively (detected caller: ${recordingCaller}).`;
+        const message = `Comprehension passes must be recorded by a human running the CLI interactively (detected caller: ${recordingCaller}). Agent callers may re-run with --claimed to record an agent-claimed (unverified) pass.`;
         if (options.json) {
           console.log(
             JSON.stringify(
@@ -1040,6 +1046,8 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
           questionCount,
           pendingTaskCount,
           artifactPresence,
+          verified: !options.claimed,
+          recordedBy: recordingCaller,
         });
 
         spinner?.stop();
@@ -1060,6 +1068,7 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
           questionCount: record.question_count,
           contextFiles: instructions.contextFiles,
           applyReadyEmitted: instructions.applyReadyEmitted ?? false,
+          verified: !options.claimed,
         });
 
         if (options.json) {

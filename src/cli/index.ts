@@ -660,7 +660,7 @@ program
   .description('Archive a completed change and update main specs')
   .addHelpText(
     'after',
-    "\nWhen working with an AI agent, use the archive skill. The CLI's deterministic spec merge is in maintenance mode. Existing CLI workflows remain supported.\nSee https://github.com/Fission-AI/OpenSpec/issues/2033."
+    "\nWhen working with an AI agent, use the archive skill — it drives this command (`openspec archive <name> --json --yes`) so validation, spec merging, and telemetry stay in one place.\nSee https://github.com/Fission-AI/OpenSpec/issues/2033."
   )
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('--skip-specs', 'Skip spec update operations (useful for infrastructure, tooling, or doc-only changes)')
@@ -868,6 +868,7 @@ program
   .option('--schema <name>', 'Schema override (auto-detected from config.yaml)')
   .option('--json', 'Output as JSON')
   .option('--record-comprehension-pass', 'Record a successful comprehension quiz pass (use with instructions apply)')
+  .option('--claimed', 'Record the pass as agent-claimed (unverified); required for agent callers')
   .option('--score <percent>', 'Quiz score 0-100 (required with --record-comprehension-pass)', parseInt)
   .option('--attempt <n>', 'Quiz attempt number', parseInt)
   .option('--question-count <n>', 'Number of quiz questions taken', parseInt)

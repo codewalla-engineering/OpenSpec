@@ -64,6 +64,7 @@ export async function trackComprehensionAttempt(params: {
   passed: boolean;
   failureCountBefore: number;
   nextMilestone?: 'apply_ready';
+  verified?: boolean;
   contextFiles: Record<string, string[]>;
 }): Promise<void> {
   const artifactPaths = await collectArtifactPathsMap(params.changeDir, params.contextFiles);
@@ -75,6 +76,7 @@ export async function trackComprehensionAttempt(params: {
     // Attribution uses env-signal detection (no OPENSPEC_CALLER override) so
     // agents cannot relabel a self-recorded attempt as human.
     recorded_by: detectCaller(),
+    ...(params.verified !== undefined ? { verified: params.verified } : {}),
     attempt: params.attempt,
     score_percent: params.scorePercent,
     threshold_percent: params.thresholdPercent,

@@ -289,6 +289,10 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         takesValue: true,
       },
       {
+        name: 'claimed',
+        description: 'Record the pass as agent-claimed (unverified); required for agent callers',
+      },
+      {
         name: 'artifact',
         description: 'Source artifact to modify (use with: instructions modify)',
         takesValue: true,
@@ -379,6 +383,10 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         name: 'question-count',
         description: 'Number of quiz questions taken',
         takesValue: true,
+      },
+      {
+        name: 'claimed',
+        description: 'Record the pass as agent-claimed (unverified); required for agent callers',
       },
       {
         name: 'schema',

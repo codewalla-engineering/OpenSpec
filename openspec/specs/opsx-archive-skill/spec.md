@@ -3,9 +3,7 @@
 ## Purpose
 
 Define the expected behavior for the `/opsx:archive` skill, including readiness checks, spec sync prompting, archive execution, and user-facing output.
-
 ## Requirements
-
 ### Requirement: OPSX Archive Skill
 
 The system SHALL provide an `/opsx:archive` skill that archives completed changes in the experimental workflow.
@@ -78,116 +76,80 @@ The skill SHALL check the selected change's task completion using `totalTasks` a
 
 ### Requirement: Spec Sync Prompt
 
-The skill SHALL prompt to sync delta specs before archiving if specs exist.
+The skill SHALL let the user decide whether delta specs are synced before archiving, and SHALL express that decision through `openspec archive` flags rather than performing the merge itself.
 
 #### Scenario: Delta specs exist
 
 - **WHEN** agent checks for delta specs
 - **AND** `specs/` directory exists in the change with spec files
-- **THEN** prompt user: "This change has delta specs. Would you like to sync them to main specs before archiving?"
+- **THEN** prompt the user whether to sync delta specs to main specs before archiving, with options to sync, archive without syncing, or cancel
 - **AND** if user cancels, stop without archiving
-- **AND** if user confirms, execute `/opsx:sync` logic inline and wait for it to complete
-- **AND** verify every capability that has a delta spec, not only those the sync reports it touched: ADDED requirements present, MODIFIED requirements carrying the changes named in the delta, REMOVED requirements absent, RENAMED requirements present under the new name and absent under the old one
-- **AND** treat a capability whose last requirement the sync removed as verified when its main spec was deleted rather than left empty
-- **AND** treat any stop or blocking condition the sync reports as a failed sync, including a main spec it left unmodified because a retirement was blocked
-- **AND** stop without archiving if the sync fails or any capability does not verify
-- **AND** archive only after verification passes, or when the user explicitly chose to archive without syncing or to archive already-synced specs
+- **AND** if user chooses to sync, invoke `openspec archive <name> --json --yes` without `--skip-specs` and let the CLI merge the delta specs
+- **AND** if user chooses archive without syncing, invoke `openspec archive <name> --json --yes --skip-specs`
+- **AND** archive only after the CLI reports success, or stop when the CLI reports failure
 
-#### Scenario: Applicable ADDED delta whose main spec does not exist yet
+#### Scenario: Sync outcome owned by the CLI
 
-- **WHEN** agent compares a delta spec against its main spec at `openspec/specs/<capability-path>/spec.md`
-- **AND** that main spec does not exist yet
-- **AND** the delta has `## ADDED Requirements`
-- **AND** the delta has no `## MODIFIED Requirements` or `## RENAMED Requirements`
-- **THEN** count that capability as needing sync rather than as already synced
-- **AND** name it in the summary as a main spec the sync will create
-- **AND** never treat the missing main spec as nothing to apply
-- **AND** if the delta also has `## REMOVED Requirements`, warn that they will be ignored because there is no main spec to remove them from
-- **AND** create the main spec from only the delta's `## ADDED Requirements`
-
-#### Scenario: Unsupported delta operation whose main spec does not exist yet
-
-- **WHEN** a delta targets a capability whose main spec does not exist yet
-- **AND** the delta has `## MODIFIED Requirements` or `## RENAMED Requirements`
-- **THEN** report that only ADDED requirements can create a new main spec
-- **AND** mark the capability as sync-blocked without writing a main spec
-
-#### Scenario: Explicitly retired capability whose main spec is missing
-
-- **WHEN** a delta contains only `## REMOVED Requirements` and its main spec is missing
-- **AND** the change's `.openspec.yaml` declares `retire_capabilities: true`
-- **THEN** count that capability as already synced and report that it is already retired
-- **AND** warn that there is nothing left to remove and do not recreate the main spec
-- **AND** apply the same rule when verifying a completed sync, so retiring a capability does not block archiving
-
-#### Scenario: Nothing to put in a missing main spec without a declared retirement
-
-- **WHEN** a delta targets a capability whose main spec does not exist yet
-- **AND** the delta has no `## ADDED Requirements`
-- **AND** it is not a REMOVED-only delta with `retire_capabilities: true`
-- **THEN** report that no sync is possible
-- **AND** if the delta has only `## REMOVED Requirements`, warn that there is no main spec to remove them from and leave the main-spec tree unchanged
-- **AND** mark the capability as sync-blocked, since the verification pass would re-read the same missing spec
-
-#### Scenario: Sync-blocked capability during archive assessment
-
-- **WHEN** any capability is sync-blocked during the initial assessment
-- **THEN** assess the remaining capabilities and summarize the blockers before prompting
-- **AND** offer only "Archive without syncing" and "Cancel"
-- **AND** archive without writing main specs only if the user explicitly chooses "Archive without syncing"
-- **AND** stop without archiving if the user cancels
-- **AND** do not start any sync while a capability is blocked, even if other capabilities could sync
-- **AND** a failed sync or post-sync verification still stops without archiving; do not silently fall back to skipping sync
+- **WHEN** the user chooses to sync and the CLI archive merges delta specs
+- **THEN** the skill does not perform, verify, or repair the spec merge itself
+- **AND** a CLI merge failure or validation failure stops the archive and leaves the change in place
+- **AND** the skill reports the CLI's error and does not fall back to a manual merge or move
 
 #### Scenario: No delta specs
 
 - **WHEN** agent checks for delta specs
 - **AND** no `specs/` directory or no spec files exist
-- **THEN** proceed without sync prompt
+- **THEN** proceed to archive without a sync prompt
 
 ### Requirement: Archive Process
 
-The skill SHALL move the change to the archive folder with date prefix.
+The skill SHALL archive a change by invoking `openspec archive` and SHALL NOT move `changeRoot` itself.
 
 #### Scenario: Successful archive
 
 - **WHEN** archiving a change
-- **THEN** create `archive/` directory if it doesn't exist
-- **AND** generate target name as `YYYY-MM-DD-<change-name>` using current date, keeping the name as-is when it already starts with a `YYYY-MM-DD-` prefix
-- **AND** move entire change directory to archive location
-- **AND** preserve `.openspec.yaml` file in archived change
+- **THEN** invoke `openspec archive <name> --json --yes` (adding `--skip-specs` only when the user chose not to sync)
+- **AND** preserve the selected-root flags on the invocation
+- **AND** report the archived location from the CLI's JSON result
+- **AND** never run `mv`, `git mv`, or any equivalent directory move on `changeRoot`
 
 #### Scenario: Archive already exists
 
-- **WHEN** target archive directory already exists
-- **THEN** fail with error message before writing any main spec
-- **AND** suggest renaming the existing archive or this change
+- **WHEN** the CLI reports that the target archive directory already exists
+- **THEN** surface the CLI's error and suggestion to rename the existing archive or the change
+- **AND** do not attempt a manual move or write any main spec
+
+#### Scenario: CLI archive unavailable or failing
+
+- **WHEN** `openspec archive` exits non-zero or returns invalid JSON
+- **THEN** report the error and stop
+- **AND** do not fall back to manually moving `changeRoot`, so telemetry and validation are never bypassed silently
 
 ### Requirement: Skill Output
 
-The skill SHALL provide clear feedback about the archive operation.
+The skill SHALL provide clear feedback about the archive operation, sourced from the CLI result.
 
 #### Scenario: Archive complete with sync
 
-- **WHEN** archive completes after syncing specs
+- **WHEN** `openspec archive` succeeds without `--skip-specs` and reports spec updates
 - **THEN** display summary:
-  - Specs synced (from `/opsx:sync` output)
-  - Change archived to location
+  - Specs synced (from the CLI's `specsUpdated`/warnings output)
+  - Change archived to location (from the CLI's `path`/`archivedAs`)
   - Schema that was used
 
 #### Scenario: Archive complete without sync
 
-- **WHEN** archive completes without syncing specs
+- **WHEN** `openspec archive --skip-specs` succeeds
 - **THEN** display summary:
-  - Note that specs were not synced (if applicable)
+  - Note that specs were not synced
   - Change archived to location
   - Schema that was used
 
 #### Scenario: Archive complete with warnings
 
 - **WHEN** archive completes with incomplete artifacts or tasks
-- **THEN** include note about what was incomplete
-- **AND** suggest reviewing if archive was intentional
+- **THEN** include the CLI's warnings and a note about what was incomplete
+- **AND** suggest reviewing if the archive was intentional
 
 ### Requirement: Load current archive operation inputs
 
@@ -231,90 +193,37 @@ The `/opsx:archive` skill SHALL request current archive operation inputs after r
 
 ### Requirement: Preserve archive execution behavior
 
-The `/opsx:archive` skill SHALL keep its existing completion checks, task checks, spec-sync decision, confirmation behavior, archive move, and completion summary in this change.
+The `/opsx:archive` skill SHALL keep its change selection, artifact checks, task checks, sync decision prompt, confirmation behavior, and completion summary; archive execution itself is delegated to `openspec archive`.
 
 #### Scenario: Runtime inputs are loaded
 
 - **WHEN** archive instructions return configured inputs
-- **THEN** no archive execution phase, filesystem operation, or user decision is added, removed, or reordered solely by this change
-
-### Requirement: Carry artifact rules into archive-driven spec sync
-
-The `/opsx:archive` skill SHALL fetch current `specs` artifact instructions before archive-driven spec sync writes main specs and SHALL use the returned artifact rules only to constrain those specs.
-
-#### Scenario: Archive discovers delta specs from the specs artifact
-
-- **WHEN** archive assesses delta specs for a selected change
-- **THEN** it uses `artifactPaths.specs.existingOutputPaths` from that change's status output as the complete delta-spec input
-- **AND** does not infer delta specs from other artifacts
-
-#### Scenario: Schema or change has no specs outputs
-
-- **WHEN** `artifactPaths.specs` is absent or its `existingOutputPaths` list is empty
-- **THEN** archive continues without a spec-sync prompt
-- **AND** does not request `specs` artifact instructions
-
-#### Scenario: Archive sync writes main specs
-
-- **WHEN** `artifactPaths.specs.existingOutputPaths` contains delta specs
-- **AND** the user chooses to sync them during archive
-- **THEN** the skill requests `openspec instructions specs --change "<name>" --json` once using the selected change and planning root
-- **AND** applies the returned artifact rules while semantically merging the delta into the main spec
-- **AND** keeps artifact rules separate from archive `operationGuidance`
-- **AND** passes the specs-rule snapshot to the inline sync workflow so that workflow does not fetch the same instructions again
-
-#### Scenario: Specs instruction lookup fails
-
-- **WHEN** delta specs exist and the user chooses to sync them during archive
-- **AND** `openspec instructions specs --change "<name>" --json` exits non-zero or does not return valid artifact-instruction JSON
-- **THEN** the skill reports the instruction lookup error
-- **AND** stops before modifying any main spec or moving the change
-- **AND** does not treat the failed lookup as an absent artifact rule set
-
-#### Scenario: User archives without syncing
-
-- **WHEN** delta specs exist and the user explicitly chooses archive without syncing
-- **THEN** the skill does not request `specs` artifact instructions for a merge
-- **AND** the existing archive-without-sync path continues
-
-#### Scenario: Artifact rules are absent
-
-- **WHEN** archive-driven spec sync receives no rules from `specs` artifact instructions
-- **THEN** the existing semantic merge behavior continues unchanged
-
-#### Scenario: Artifact rules contain operation-like advice
-
-- **WHEN** an artifact rule describes archive paths, prompts, command flags, or unrelated workflow steps
-- **THEN** the generated skill limits that rule to the content and form of the artifact being written
-- **AND** existing archive paths, prompts, CLI checks, and command contracts remain unchanged
-
-#### Scenario: Artifact rule text is consumed
-
-- **WHEN** archive-driven spec sync applies artifact rules
-- **THEN** the rules guide the resulting artifact without being copied verbatim into that artifact or the archive summary
+- **THEN** change selection, readiness checks, and the sync prompt behave as before
+- **AND** the only execution change is that the CLI performs validation, spec merge, the move, and telemetry
 
 ### Requirement: Handle Archive lifecycle checkpoints
 
-The `/opsx:archive` skill and command SHALL act on optional `lifecycle` and `lifecycleError` fields of their existing `openspec instructions archive --json` read. They SHALL NOT call `openspec lifecycle actions`. A failed lookup SHALL still never block archiving.
+The `/opsx:archive` skill and command SHALL act on optional `lifecycle` and `lifecycleError` fields of their existing `openspec instructions archive --json` read, bracketing the `openspec archive` invocation. They SHALL NOT call `openspec lifecycle actions`. A failed lookup SHALL still never block archiving.
 
 #### Scenario: Before actions configured
 
 - **WHEN** the archive read includes `lifecycle.before`
-- **THEN** the skill handles those actions once, following `lifecycle.handling`, after the user chooses to proceed and the required preflight checks pass, before syncing specs or moving the change
+- **THEN** the skill handles those actions once, following `lifecycle.handling`, after the user chooses to proceed and the required preflight checks pass, before invoking `openspec archive`
 - **AND** a change with no delta specs reaches the same actions without a sync prompt
 - **AND** after a sync prompt, the skill resumes with the archive inputs it already read
 
 #### Scenario: Completed actions configured
 
 - **WHEN** the archive read includes `lifecycle.completed`
-- **AND** the change folder has moved to the archive
+- **AND** `openspec archive` exits successfully
 - **THEN** the skill handles those actions once, following `lifecycle.handling`
 - **AND** does so whether specs were synced, sync was skipped, or the change had no delta specs
+- **AND** does not run completed actions when the CLI archive fails
 
 #### Scenario: Invalid lifecycle config
 
 - **WHEN** the archive read includes `lifecycleError`
-- **THEN** the skill reports its `issues` and `fix` and stops before syncing specs or moving the change
+- **THEN** the skill reports its `issues` and `fix` and stops before invoking `openspec archive`
 
 #### Scenario: Older CLI or failed lookup
 
@@ -323,5 +232,6 @@ The `/opsx:archive` skill and command SHALL act on optional `lifecycle` and `lif
 
 #### Scenario: Cancel or fail preflight
 
-- **WHEN** the user cancels at the sync choice, the target is already occupied, or a required specs-rule lookup fails before a selected sync
-- **THEN** the skill skips both Archive checkpoints
+- **WHEN** the user cancels at the sync choice, a required preflight check fails, or `lifecycleError` is present
+- **THEN** the skill skips both Archive checkpoints and never invokes `openspec archive`
+

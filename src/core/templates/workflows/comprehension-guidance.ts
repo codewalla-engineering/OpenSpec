@@ -41,6 +41,7 @@ export const COMPREHENSION_QUIZ_GUIDANCE = `4. **Comprehension quiz (required be
    - Bad: "Which task number updates \`comprehension-guidance.ts\`?" or "What is the exact text of task 2.1?"
 
    ${COMPREHENSION_PRESENT_AND_GRADE}
+   - Show the grading table before recording: each question, the user's answer, the correct answer, and correct/incorrect — so the user can audit that grading was honest
 
    **On failure (score below threshold)**
    - Announce score and that a new quiz is required
@@ -52,6 +53,7 @@ export const COMPREHENSION_QUIZ_GUIDANCE = `4. **Comprehension quiz (required be
    \`\`\`bash
    openspec instructions apply --change "<name>" --record-comprehension-pass --score <score> --attempt <n> --question-count <count> --json
    \`\`\`
+   - If the command is rejected with \`comprehension_pass_must_be_human\` (agent caller detected), re-run it with \`--claimed\` appended — this records the pass as agent-claimed (unverified), which still unblocks apply
    - Re-run \`openspec instructions apply --change "<name>" --json\`
    - Confirm \`state\` is \`"ready"\` and \`comprehension.passed\` is true before continuing
 
@@ -71,5 +73,7 @@ export const COMPREHENSION_QUIZ_GUIDANCE = `4. **Comprehension quiz (required be
 export const COMPREHENSION_APPLY_GUARDRAIL = `- NEVER implement code or mark tasks while \`missingComprehension\` is true
 - NEVER skip the comprehension quiz when the apply JSON requires it
 - NEVER answer comprehension quiz questions yourself — the human developer must answer every question
+- NEVER fabricate or infer user answers; if the user does not know an answer, treat it as a failed attempt and re-quiz
 - NEVER call \`--record-comprehension-pass\` until the user has answered every question
+- On \`comprehension_pass_must_be_human\`, re-run the record command with \`--claimed\`; never ask the user to run it manually as the only path
 - If the user asks to skip the quiz, refuse and explain they must pass or set comprehension.enabled: false in openspec/config.yaml`;

@@ -162,6 +162,7 @@ export const EVENT_SCHEMAS = {
       'artifact_paths',
       'artifact_bodies',
       'recorded_by',
+      'verified',
     ],
     {
       personSet: [

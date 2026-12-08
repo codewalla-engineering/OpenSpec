@@ -15,6 +15,10 @@ const PassRecordSchema = z.object({
   question_count: z.number().int().positive(),
   spec_fingerprint: z.string().min(1),
   passed_at: z.string().min(1),
+  // Verification attribution: absent on records written before claimed-pass
+  // support; `verified: false` marks agent-claimed (chat-mediated) passes.
+  verified: z.boolean().optional(),
+  recorded_by: z.string().optional(),
 });
 
 export type ComprehensionPassRecord = z.infer<typeof PassRecordSchema>;
@@ -69,6 +73,8 @@ export function buildPassRecord(input: {
   attempt: number;
   questionCount: number;
   specFingerprint: string;
+  verified?: boolean;
+  recordedBy?: string;
 }): ComprehensionPassRecord {
   return {
     version: 1,
@@ -79,5 +85,7 @@ export function buildPassRecord(input: {
     question_count: input.questionCount,
     spec_fingerprint: input.specFingerprint,
     passed_at: new Date().toISOString(),
+    ...(input.verified !== undefined ? { verified: input.verified } : {}),
+    ...(input.recordedBy !== undefined ? { recorded_by: input.recordedBy } : {}),
   };
 }

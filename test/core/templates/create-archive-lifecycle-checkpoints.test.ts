@@ -174,39 +174,33 @@ describe('change.archive.* in archive', () => {
     }
   });
 
-  it('handles before, or stops on lifecycleError, before syncing specs or moving the change', () => {
+  it('handles before, or stops on lifecycleError, before invoking openspec archive', () => {
     for (const [label, body] of archiveBodies) {
       const s4 = step(body, 4);
-      const error = s4.indexOf(
-        'If `lifecycleError` is present: report its `issues` and `fix`, and stop before syncing specs or moving the change.'
-      );
-      const noDeltas = s4.slice(s4.indexOf('If the `specs` entry is missing'), s4.indexOf('**If delta specs exist:**'));
-      expect(noDeltas, label).toContain('skip sync and continue at the archive target recheck below');
-      expect(noDeltas, label).toContain('The before actions still apply.');
-      const cancel = s4.indexOf('"Cancel" — stop, do not archive');
-      const recheck = s4.indexOf('Check the archive target again now.');
-      const rules = s4.indexOf('openspec instructions specs');
-      const before = s4.indexOf('If `lifecycle.before` is present, handle it once');
+      const s5 = step(body, 5);
+      const error = s5.indexOf('If `lifecycleError` is present');
+      const before = s5.indexOf('If `lifecycle.before` is present, handle it once');
+      const invoke = s5.indexOf('openspec archive "<name>" --json --yes');
+      const completed = s5.indexOf('If `lifecycle.completed` is present, handle it once');
       expect(error, label).toBeGreaterThan(-1);
-      expect(cancel, label).toBeGreaterThan(error);
-      expect(recheck, label).toBeGreaterThan(cancel);
-      expect(s4.slice(cancel, recheck), label).toContain('reuse the archive inputs from step 1 without fetching them again');
-      expect(rules, label).toBeGreaterThan(recheck);
-      expect(before, label).toBeGreaterThan(rules);
-      expect(s4.slice(recheck, rules), label).toContain('Only if syncing was selected');
-      expect(s4.slice(before), label).toContain('If syncing was not selected, skip sync and its verification and proceed to step 5.');
-      expect(s4.indexOf('passing the delta spec analysis'), label).toBeGreaterThan(before);
-      expect(s4, label).toContain('Archiving never reaches `lifecycle.completed` on a broken config.');
+      expect(before, label).toBeGreaterThan(error);
+      expect(invoke, label).toBeGreaterThan(before);
+      expect(completed, label).toBeGreaterThan(invoke);
+      expect(s5, label).toContain('Archiving never reaches `lifecycle.completed`');
+      // A cancelled sync prompt must skip both checkpoints and the invocation.
+      expect(s4, label).toContain('"Cancel" — stop, do not archive');
+      expect(s4.indexOf('"Cancel" — stop, do not archive'), label).toBeLessThan(
+        body.indexOf('5. **Perform the archive via the CLI**')
+      );
     }
   });
 
-  it('handles completed after the move, whether or not specs were synced', () => {
+  it('handles completed only after a successful openspec archive', () => {
     for (const [label, body] of archiveBodies) {
       const s5 = step(body, 5);
-      const completed = s5.indexOf(
-        'After the move, if `lifecycle.completed` is present, handle it once following `lifecycle.handling`, whether or not specs were synced.'
-      );
-      expect(completed, label).toBeGreaterThan(s5.indexOf('mv "<changeRoot>"'));
+      const completed = s5.indexOf('If `lifecycle.completed` is present, handle it once following');
+      expect(completed, label).toBeGreaterThan(s5.indexOf('openspec archive "<name>" --json --yes'));
+      expect(s5.slice(completed), label).toContain('The change now lives at its archive path.');
     }
   });
 });
@@ -222,33 +216,20 @@ describe('change.archive.* in bulk-archive', () => {
     }
   });
 
-  it('stops the batch on lifecycleError and handles before per change before sync or move', () => {
+  it('stops the batch on lifecycleError and brackets each openspec archive invocation', () => {
     for (const [label, body] of bulkBodies) {
       const s8 = step(body, 8);
-      const error = s8.indexOf(
-        'If `lifecycleError` is present: report its `issues` and `fix`, and stop the whole batch before any main-spec write or change move.'
-      );
-      const before = s8.indexOf(
-        'If `lifecycle.before` is present, handle it once for each change, following `lifecycle.handling`, before 8a syncs or 8c moves that change.'
-      );
+      const error = s8.indexOf('If `lifecycleError` is present');
+      const before = s8.indexOf('a. **Lifecycle before**');
+      const invoke = s8.indexOf('openspec archive "<name>" --json --yes');
+      const completed = s8.indexOf('c. **Lifecycle completed**');
       expect(error, label).toBeGreaterThan(-1);
+      expect(s8, label).toContain('stop the whole batch before any `openspec archive` invocation');
       expect(before, label).toBeGreaterThan(error);
-      const recheck = s8.indexOf('If a before action pauses, recheck the archive target');
-      const sync = s8.indexOf('a. **Sync included delta specs**');
-      expect(recheck, label).toBeGreaterThan(before);
-      expect(sync, label).toBeGreaterThan(recheck);
-      expect(s8.slice(recheck, sync), label).toContain('continue to the next change without syncing or moving this one');
-    }
-  });
-
-  it('handles completed once per change after its move, whether or not specs were synced', () => {
-    for (const [label, body] of bulkBodies) {
-      const s8 = step(body, 8);
-      const completed = s8.indexOf(
-        '**After a successful move**, if `lifecycle.completed` is present, handle it once for this change following `lifecycle.handling`, whether or not its specs were synced.'
-      );
-      expect(completed, label).toBeGreaterThan(s8.indexOf('**Confirm the move did not nest:**'));
-      expect(completed, label).toBeLessThan(s8.indexOf('d. **Track outcome**'));
+      expect(invoke, label).toBeGreaterThan(before);
+      expect(completed, label).toBeGreaterThan(invoke);
+      expect(s8.slice(before, invoke), label).toContain('before invoking `openspec archive`.');
+      expect(s8.slice(completed), label).toContain('Do not run completed actions for a change whose archive failed.');
     }
   });
 });

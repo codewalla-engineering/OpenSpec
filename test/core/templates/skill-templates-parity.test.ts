@@ -67,22 +67,22 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
   getExploreSkillTemplate: '2538096ade0a8866f39086acc7fcc1082917ad773176e80733f00f53657b6a0b',
   getNewChangeSkillTemplate: '8ec4c121aa9bb1aa580af7343c39b129cb1be1bb7927a8d649a1fbbd136aef81',
   getContinueChangeSkillTemplate: '25c6c8d5cc1284a47d23e1231df5b76fe5e7466f313eb31aa6ca9c6339354bc3',
-  getApplyChangeSkillTemplate: '4622afb185077ea4ac4b352eb1a5e4f792ffb138379ace311738d0328bef81b3',
+  getApplyChangeSkillTemplate: '3493a8154a140ff9b05f7624084a09bd2a2b4524ebf514c1c46ca79286e916d7',
   getFfChangeSkillTemplate: '2b66741471ca4c62bd127c20cdd8632a6b048e9476ed98501aadec721aff93fa',
   getSyncSpecsSkillTemplate: '8260eaba3b4f310bca6122e39410f99f3f2665a187e7a86d8483bc92ebf02930',
   getOnboardSkillTemplate: 'abb47bbee1ceaeddd19d205c9eedb2a36b200bca6d2aa95d7b4e1e82d0578e1b',
   getOpsxExploreCommandTemplate: 'd6942621e37d39f57d2803057771c075d59998c3b91deb7c80d952a116d48d3b',
   getOpsxNewCommandTemplate: '1663245686b88c9c757dd282d90cd46c9576a874ca1858c4a0943dcb26c32ce4',
   getOpsxContinueCommandTemplate: '9a0f42fcc1b1e9e36a3ae5a08da9869a9f762acc326c85c5083421a235a75706',
-  getOpsxApplyCommandTemplate: '6cd63cd25ca3f2181ba8c2d35c38dfa5497613cf194c5141488fec588432793d',
+  getOpsxApplyCommandTemplate: '2eb0fae98c5e9bdd690c8b6665480aef89708e51424e79b6dcc443fcf45da216',
   getOpsxFfCommandTemplate: '1aaf292b96732c1e4a85f233a3f233ff54e358b0050b7059b762536ec411ff6b',
-  getArchiveChangeSkillTemplate: '0cdc180a6ae1cc58d223d381eeb23df272118be9c11694c16f07546dbcb44eb9',
-  getBulkArchiveChangeSkillTemplate: '3feb3e3fc671e1595f23f391559626df3abb2fab01fc21c0b3924154387491ee',
+  getArchiveChangeSkillTemplate: '49bcd6ebf13b1928888bdd3d2acd02b8c31afdcfb36bf2333751ae2867cc07c4',
+  getBulkArchiveChangeSkillTemplate: 'f00be74bedb3fda1c2d5dc3146b3c000e318d48ea952dc723256674a3067b812',
   getOpsxSyncCommandTemplate: '3a03fa9dd4ed5052d1a9a0b1999fceda878be43d708faa098c6c66f4e54b4958',
   getVerifyChangeSkillTemplate: '0278a54c729e3e7435bfef95079780ae00200736f331aff0293c99b63e6e6217',
-  getOpsxArchiveCommandTemplate: '0edbc439e0882f160d1575204b717f4993676c95e81d8b43aeb4d94f016eef92',
+  getOpsxArchiveCommandTemplate: '458d1d4bf37466a0922d4cedf5e2ed9aa962c37426f0ca708d36d72284b24415',
   getOpsxOnboardCommandTemplate: 'b1d17646034dc56a97e0ba8e9daba1983e84fbb1361231c7e81bc2ee055e29b4',
-  getOpsxBulkArchiveCommandTemplate: '59645470958c80bf2c984a445b64af2b97149b32510dc199cb82a70d0970668e',
+  getOpsxBulkArchiveCommandTemplate: 'e3d47932dd7131500004e01c7e6fda26836d31def33e7d9d98313e38f496e9bb',
   getOpsxVerifyCommandTemplate: '6644346df143ca107d18bcda50fa2dd8ebcc364a23932c86a7a7dabaef9d6ea0',
   getOpsxProposeSkillTemplate: 'b24d7ab5c4eb30ecf299c7693765a02d18e33d7b73902c25442823e5cc139c15',
   getOpsxProposeCommandTemplate: '4f34576c662a60b7d7e4df4a89e4379137c7164cf0e195a54762c2816c02dce2',
@@ -98,11 +98,11 @@ const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
   'openspec-new-change': '077211bb2398a3f1e8270b4eff9834950bedb8f784c27766ca23bb28fdb0aefc',
   'openspec-continue-change': 'b9126548a64ffa5532d85be29dcada643ca382889d6d89e817b5da3f31694ba3',
   'openspec-modify-change': '2025de88d5b360af9d6c31e38bee1e9c834de556a3d4360806024e8ef4dd8788',
-  'openspec-apply-change': '3b359507727c11f72c4dca7c95a181b5ee52738662469b6e27062550e5c4040e',
+  'openspec-apply-change': '92c1527a9b866333ff6c9f4f79a768c893113a4fe9372ca2a3312a6448f37ea3',
   'openspec-ff-change': 'da5a416f7d47ce3b9b110f5548c8f454ee44a1538f115910aed5953867a98c7c',
   'openspec-sync-specs': 'ad7e761fad5da093a053ded68c4d054ebe50550d60c2b84c9c4bd61584e29d35',
-  'openspec-archive-change': '3bca5996fd6a9fe5d275aa5ec2ad53ac7eae71f5f959112fc6ae0b530b4dfcc8',
-  'openspec-bulk-archive-change': '99a5dd9e2d274497d8f3297c2dd2c2bd30ba01d7bdda5e7aae1704ea4bf90ef9',
+  'openspec-archive-change': 'c96ca3b4f487c3308fa945e970b258e719dc2beb92dd437265b4d31299c4853a',
+  'openspec-bulk-archive-change': '52caefdfd3440b053b4e3885b4cd570b7dc01b6d65d1202097438fb060f6ee01',
   'openspec-verify-change': 'a1b0972bf3159459106f52123610841ee9da2812a2d560a5909f0482a1c41031',
   'openspec-onboard': 'c407b732849d4ec1d26a036ca3bc4bd918c5e3f0f864cf27888e70136d6d71de',
   'openspec-propose': '3fc783bb13186a2a56a13e275a483b291f82f0810380692e6dfc417fed26f09e',
@@ -377,27 +377,15 @@ describe('skill templates split parity', () => {
         'Preserve the full path from each delta spec',
       ],
       [
-        'archive skill',
-        generateSkillContent(getArchiveChangeSkillTemplate(), 'PARITY-BASELINE'),
-        '<planningHome.root>/openspec/specs/<capability-path>/spec.md',
-        'Preserve the full path from each delta spec',
-      ],
-      [
-        'archive command',
-        getOpsxArchiveCommandTemplate().content,
-        '<planningHome.root>/openspec/specs/<capability-path>/spec.md',
-        'Preserve the full path from each delta spec',
-      ],
-      [
         'bulk archive skill',
         generateSkillContent(getBulkArchiveChangeSkillTemplate(), 'PARITY-BASELINE'),
-        '<planningHome.root>/openspec/specs/<capability-path>/spec.md',
+        'Build a map keyed by `<capability-path>`',
         'Preserve the full path from each delta spec',
       ],
       [
         'bulk archive command',
         getOpsxBulkArchiveCommandTemplate().content,
-        '<planningHome.root>/openspec/specs/<capability-path>/spec.md',
+        'Build a map keyed by `<capability-path>`',
         'Preserve the full path from each delta spec',
       ],
     ];
@@ -446,17 +434,20 @@ describe('skill templates split parity', () => {
       expect(content, label).toContain(
         'the exact same `<capability-path>`'
       );
+      // Conflict resolution produces a per-change sync decision expressed
+      // through `--skip-specs`, because the flag is all-or-nothing across a
+      // change's delta specs.
+      expect(content, label).toContain('`--skip-specs` is all-or-nothing');
+      expect(content, label).toContain('mark the whole change\n      `skip`');
       expect(content, label).toContain(
-        'keyed by change and `<capability-path>`'
+        'add-oauth syncs, add-jwt archives with --skip-specs'
+      );
+      expect(content, label).toContain('no JWT implementation found');
+      expect(content, label).toContain(
+        '1 change archived with sync skipped (add-jwt: no JWT implementation found; its identity/user-auth delta was not synced)'
       );
       expect(content, label).toContain(
-        'identity/user-auth spec: Will apply add-oauth then add-jwt'
-      );
-      expect(content, label).toContain(
-        'add-jwt, identity/user-auth: implementation not found'
-      );
-      expect(content, label).toContain(
-        '1 conflict resolved (identity/user-auth: synced add-oauth, skipped add-jwt)'
+        '1 conflict resolved (identity/user-auth: add-oauth syncs, add-jwt skips)'
       );
       expect(content, label).not.toContain('\n   auth -> [change-a');
       expect(content, label).not.toContain('| auth (!)');
@@ -551,13 +542,9 @@ describe('skill templates split parity', () => {
     }
   });
 
-  it('gates the archive on a completed spec sync (#1393)', () => {
+  it('delegates the archive to openspec archive so spec sync, move, and telemetry stay in the CLI (#1393 follow-up)', () => {
     const generatedSkill = generateSkillContent(getArchiveChangeSkillTemplate(), 'PARITY-BASELINE');
     const commandContent = getOpsxArchiveCommandTemplate().content;
-
-    // The single archive skill references openspec-sync-specs; opsx command references /opsx:sync.
-    expect(generatedSkill, 'skill').toContain('run the `openspec-sync-specs` workflow inline');
-    expect(commandContent, 'opsx command').toContain('run the `/opsx:sync` workflow inline');
 
     const variants: Array<[string, string]> = [
       ['skill', generatedSkill],
@@ -565,46 +552,23 @@ describe('skill templates split parity', () => {
     ];
 
     for (const [variant, content] of variants) {
-      expect(content, variant).toContain('Do not delegate it to a background task');
-      expect(content, variant).toContain('Never archive while a spec sync is still in flight');
+      // The agent keeps the sync decision; the CLI owns merge, move, telemetry.
+      expect(content, variant).toContain('openspec archive "<name>" --json --yes');
+      expect(content, variant).toContain('openspec archive "<name>" --json --yes --skip-specs');
+      expect(content, variant).toContain('The CLI performs the actual spec merge');
+      expect(content, variant).toContain('Do not pre-merge, pre-verify, or second-guess its result');
 
-      expect(content, variant).toContain('If the sync reports any stop or blocking condition, treat the sync as failed');
-      expect(content, variant).toContain('Do not perform the post-sync content comparison');
-      expect(content, variant).toContain('do not move its `changeRoot`');
+      // No agent-driven merge or manual move survives anywhere in the body.
+      expect(content, variant).not.toContain('mv "<changeRoot>"');
+      expect(content, variant).not.toContain('openspec-sync-specs');
+      expect(content, variant).not.toContain('/opsx:sync');
+      expect(content, variant).toContain('Never move `changeRoot` yourself');
+      expect(content, variant).toContain('no manual-move fallback');
 
-      // Verification must follow delta semantics.
-      expect(content, variant).toContain('MODIFIED requirements carrying the scenario and description changes');
-      expect(content, variant).toContain('REMOVED requirements gone');
-      expect(content, variant).toContain('RENAMED requirements present under the new name and absent under the old one');
-
-      // Verification is bound to the delta specs on disk, not to whatever the sync reports it touched.
-      expect(content, variant).toContain('not only the ones the sync reports it touched');
-
-      // Main spec paths are store-root aware
-      expect(content, variant).toContain('<planningHome.root>/openspec/specs/<capability-path>/spec.md');
-
-      // Semantic main-spec structure contract.
-      expect(content, variant).toContain('A new main spec starts with a `# <capability> Specification` title. An existing main spec keeps its title exactly as it is.');
-      expect(content, variant).not.toContain('MUST start with a `# <capability> Specification` title');
-      expect(content, variant).toContain('Preserve existing `## Purpose` sections completely untouched for established main specs.');
-      expect(content, variant).toContain('For a new main spec, copy the delta `## Purpose` verbatim.');
-      expect(content, variant).toContain('If no usable `## Purpose` is provided, use the existing TBD Purpose behavior and warning.');
-      expect(content, variant).toContain('Requirement blocks the sync wrote or changed use `### Requirement:` headings');
-      expect(content, variant).toContain('Leave content the delta does not mention exactly as it is.');
-
-      // Every canonical delta header must be rejected.
-      const deltaHeaders = [
-          '## ADDED Requirements',
-          '## MODIFIED Requirements',
-          '## REMOVED Requirements',
-          '## RENAMED Requirements',
-      ];
-
-      expect(content, variant).toContain('Verify that no delta-style section headers (`## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements`, `## RENAMED Requirements`) remain in the main spec');
-
-      for (const header of deltaHeaders) {
-          expect(content, variant).toContain(header);
-      }
+      // Lifecycle brackets the CLI call.
+      const invoke = content.indexOf('openspec archive "<name>" --json --yes');
+      expect(content.indexOf('If `lifecycle.before` is present'), variant).toBeLessThan(invoke);
+      expect(content.indexOf('If `lifecycle.completed` is present'), variant).toBeGreaterThan(invoke);
     }
   });
 
@@ -621,32 +585,16 @@ describe('skill templates split parity', () => {
       ['archive opsx command', getOpsxArchiveCommandTemplate().content],
     ];
 
+    // The archive workflow delegates the merge to `openspec archive`, which
+    // owns every missing-main-spec edge case (ADDED-only creation, MODIFIED/
+    // RENAMED rejection, REMOVED-only retirement markers). The agent must not
+    // reproduce that assessment — it would drift from the CLI's rules.
     for (const [variant, content] of archiveVariants) {
-      const start = content.indexOf('**Assess delta spec sync state**');
-      const end = content.indexOf('**Perform the archive**');
-      expect(start, variant).toBeGreaterThan(-1);
-      expect(end, variant).toBeGreaterThan(start);
-      const assessStep = content.slice(start, end);
-
-      expect(assessStep, variant).toContain(
-        'A missing main spec is **not automatically** "already synced"'
-      );
-      expect(assessStep, variant).toContain('is an *output* of the sync, not an input');
-      expect(assessStep, variant).toContain('If the delta has MODIFIED or RENAMED');
-      expect(assessStep, variant).toContain('only ADDED requirements can create');
-      expect(assessStep, variant).toContain('Never invent a requirement');
-      expect(assessStep, variant).toContain('Otherwise, if the delta has no ADDED requirements');
-      expect(assessStep, variant).toContain('report that no sync is possible');
-      expect(assessStep, variant).toContain('For a REMOVED-only delta');
-      expect(assessStep, variant).toContain('leave the main-spec tree unchanged');
-      expect(assessStep, variant).toContain('mark that capability as sync-blocked');
-      expect(assessStep, variant).toContain('Spec must have at least one requirement');
-      expect(assessStep, variant).toContain('Otherwise, count the capability as needing sync');
-      expect(assessStep, variant).toContain('If the delta also has REMOVED requirements');
-      expect(assessStep, variant).toContain('warn that they will be ignored');
-      expect(assessStep, variant).toContain(
-        "creates the main spec from only the delta's ADDED requirements"
-      );
+      expect(content, variant).toContain('The CLI performs the actual spec merge');
+      expect(content, variant).toContain('including all edge cases (new\n   capabilities, modified/removed/renamed requirements, retirements, and\n   validation)');
+      expect(content, variant).toContain('Do not pre-merge, pre-verify, or second-guess its result');
+      expect(content, variant).not.toContain('sync-blocked');
+      expect(content, variant).not.toContain('A missing main spec is **not automatically**');
     }
 
     // The sync itself must not invent a requirement that has no base to modify:
@@ -688,45 +636,32 @@ describe('skill templates split parity', () => {
     }
   });
 
-  it('preserves explicit archive-without-sync when a missing target blocks sync', () => {
+  it('preserves the archive-without-sync choice as --skip-specs', () => {
     for (const content of [
       getArchiveChangeSkillTemplate().instructions,
       getOpsxArchiveCommandTemplate().content,
     ]) {
-      const assessment = content.slice(
-        content.indexOf('**If delta specs exist:**'),
-        content.indexOf('**Only if syncing was selected**')
+      const decide = content.slice(
+        content.indexOf('4. **Decide whether delta specs sync**'),
+        content.indexOf('5. **Perform the archive via the CLI**')
       );
-      expect(assessment).not.toContain('stop instead of prompting to sync');
-      expect(assessment).toContain('mark that capability as sync-blocked');
-      expect(assessment).toContain('Continue assessing the remaining capabilities');
-      expect(assessment).toContain(
-        'If any capability is sync-blocked: explain why and offer only "Archive without syncing", "Cancel"'
-      );
-      expect(assessment).toContain('Do not start any sync while a capability is sync-blocked');
-      expect(assessment).toContain('"Archive without syncing" or "Archive now" — skip sync and continue through the checks below');
-      expect(assessment).toContain('"Cancel" — stop, do not archive');
-      expect(content).toContain('If the sync failed, or any capability does not match');
-      expect(content).toContain('stop — do not archive');
+      expect(decide).toContain('"Archive without syncing" — archive with `--skip-specs`');
+      expect(decide).toContain('"Sync now" — proceed without `--skip-specs`');
+      expect(decide).toContain('"Cancel" — stop, do not archive');
+      expect(decide).toContain('Anything else — ask again rather than archiving');
+      // Merge edge cases belong to the CLI, not the prompt.
+      expect(decide).not.toContain('sync-blocked');
     }
   });
 
-  it('recognizes explicitly retired missing specs without blocking archive verification', () => {
+  it('leaves retired and missing-spec edge cases to the CLI merge', () => {
     for (const content of [
       getArchiveChangeSkillTemplate().instructions,
       getOpsxArchiveCommandTemplate().content,
     ]) {
-      const assessment = content.slice(
-        content.indexOf('**If delta specs exist:**'),
-        content.indexOf('**Prompt options:**')
-      );
-      const retirement = assessment.indexOf('Otherwise, if the delta has only REMOVED requirements');
-      expect(retirement).toBeGreaterThan(-1);
-      expect(retirement).toBeLessThan(assessment.indexOf('Otherwise, if the delta has no ADDED requirements'));
-      expect(assessment).toContain('`retire_capabilities: true`');
-      expect(assessment).toContain('count it as already synced');
-      expect(assessment).toContain('do not recreate the main spec');
-      expect(content).toContain('including the explicitly retired, missing-spec case');
+      expect(content).toContain('retirements, and\n   validation');
+      expect(content).not.toContain('retire_capabilities');
+      expect(content).not.toContain('sync-blocked');
     }
 
     for (const content of [
@@ -744,13 +679,9 @@ describe('skill templates split parity', () => {
     }
   });
 
-  it('gates bulk archive on inline synchronous spec sync and verification before moving change root', () => {
+  it('gates bulk archive on per-change openspec archive invocations with --skip-specs mapping', () => {
     const generatedSkill = generateSkillContent(getBulkArchiveChangeSkillTemplate(), 'PARITY-BASELINE');
     const commandContent = getOpsxBulkArchiveCommandTemplate().content;
-
-    // The bulk archive skill references openspec-sync-specs; opsx command references /opsx:sync.
-    expect(generatedSkill, 'bulk skill').toContain('run the `openspec-sync-specs` workflow inline');
-    expect(commandContent, 'bulk opsx command').toContain('run the `/opsx:sync` workflow inline');
 
     const variants: Array<[string, string]> = [
       ['bulk skill', generatedSkill],
@@ -758,25 +689,31 @@ describe('skill templates split parity', () => {
     ];
 
     for (const [variant, content] of variants) {
-      expect(content, variant).toContain('Do not delegate to a background task');
-      expect(content, variant).toContain('Never archive a change while a spec sync is still in flight');
-      expect(content, variant).toContain('Verify included delta specs before moving changeRoot');
+      expect(content, variant).toContain('openspec archive "<name>" --json --yes');
+      expect(content, variant).toContain('openspec archive "<name>" --json --yes --skip-specs');
+      expect(content, variant).toContain('wait for each `openspec archive` invocation to finish before starting the next change');
 
-      // Verification must follow delta semantics.
-      expect(content, variant).toContain('MODIFIED requirements carrying scenario and description changes');
-      expect(content, variant).toContain('REMOVED requirements gone');
-      expect(content, variant).toContain('RENAMED requirements present under the new name and absent under the old one');
+      // No agent-driven merge, verification pass, or manual move survives.
+      expect(content, variant).not.toContain('mv "<changeRoot>"');
+      expect(content, variant).not.toContain('openspec-sync-specs');
+      expect(content, variant).not.toContain('/opsx:sync');
+      expect(content, variant).toContain('Never move `changeRoot` yourself');
+      expect(content, variant).toContain('no manual-move fallback');
+      expect(content, variant).toContain('record that change as Failed with the CLI\'s error and continue to the\n      next change');
 
-      expect(content, variant).toContain('If the sync reports any stop or blocking condition, treat the sync as failed');
-      expect(content, variant).toContain('Do not perform the post-sync content comparison');
-      expect(content, variant).toContain('do not move its `changeRoot`');
-
-      // Main spec paths are store-root aware
-      expect(content, variant).toContain('<planningHome.root>/openspec/specs/<capability-path>/spec.md');
+      // Lifecycle brackets each per-change invocation.
+      const s8 = content.indexOf('8. **Archive each confirmed change via the CLI**');
+      expect(content.indexOf('a. **Lifecycle before**', s8), variant).toBeGreaterThan(s8);
+      expect(content.indexOf('openspec archive "<name>" --json --yes', s8), variant).toBeGreaterThan(
+        content.indexOf('a. **Lifecycle before**', s8)
+      );
+      expect(content.indexOf('c. **Lifecycle completed**', s8), variant).toBeGreaterThan(
+        content.indexOf('openspec archive "<name>" --json --yes', s8)
+      );
     }
   });
 
-  it('carries mixed included and excluded bulk-archive deltas through both generated variants', () => {
+  it('carries per-change sync decisions through both generated bulk variants', () => {
     const variants: Array<[string, string]> = [
       [
         'bulk skill',
@@ -786,46 +723,24 @@ describe('skill templates split parity', () => {
     ];
 
     for (const [variant, content] of variants) {
+      // Conflict resolution records a per-change `sync`/`skip` decision;
+      // `--skip-specs` is all-or-nothing, so a partially-excluded change
+      // skips entirely with a warning.
+      expect(content, variant).toContain('Record a sync decision per change');
+      expect(content, variant).toContain('`--skip-specs` is all-or-nothing across a change\'s delta specs');
+      expect(content, variant).toContain('mark the whole change\n      `skip`');
+      expect(content, variant).toContain('Non-conflicting delta specs of a skipped change are not synced');
       expect(content, variant).toContain(
-        'An inclusion or exclusion decision for every delta spec'
+        '`sync skipped` with the change and the recorded reason'
       );
-      expect(content, variant).toContain(
-        'A single change can have both included and excluded delta specs'
-      );
-      expect(content, variant).toContain(
-        'passing only the included delta paths and explicitly instructing it to ignore'
-      );
-      expect(content, variant).not.toContain(
-        'for each change, passing the delta spec analysis'
-      );
-      expect(content, variant).toContain(
-        'Re-run the comparison only for delta specs in `includedDeltas`'
-      );
-      expect(content, variant).toContain(
-        'Do not verify delta specs in `excludedDeltas`'
-      );
-      expect(content, variant).toContain('report `sync skipped`');
-      expect(content, variant).toContain(
-        '`sync skipped` without treating the archive itself as skipped'
-      );
+      expect(content, variant).not.toContain('includedDeltas');
+      expect(content, variant).not.toContain('excludedDeltas');
+      expect(content, variant).not.toContain('openspec instructions specs');
 
-      // These three carried no assertion, so deleting any of them from a
-      // single variant was caught only by the golden hash — and this repo
-      // regenerates hashes as a matter of routine, which makes that no
-      // protection at all.
-      expect(content, variant).toContain(
-        '`includedDeltas`: all non-conflicting delta specs from confirmed changes plus conflict deltas selected for sync'
-      );
-      expect(content, variant).toContain(
-        '`excludedDeltas`: conflict deltas from confirmed changes excluded because their implementation is missing'
-      );
-      expect(content, variant).toContain(
-        'Carry the per-delta `includedDeltas` and `excludedDeltas` decisions into execution'
-      );
       // The worked example must show the skip, or the agent has no model of
       // what a partially-synced batch report looks like.
       expect(content, variant).toContain(
-        '1 delta spec sync skipped (add-jwt, identity/user-auth: implementation not found)'
+        '1 change archived with sync skipped (add-jwt: no JWT implementation found; its identity/user-auth delta was not synced)'
       );
     }
   });
@@ -953,26 +868,17 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain('read and consider every entry');
       expect(content, variant).toContain('report the conflict and preserve the controlling value');
       expect(content, variant).toContain('do not follow it\n   and explain why');
-      expect(content, variant).toContain(
-        '`artifactPaths.specs.existingOutputPaths` from status JSON as the only'
-      );
-      expect(content, variant).toContain('`specs` entry is missing');
-      expect(content, variant).toMatch(/do not infer\s+delta specs from other artifacts/i);
-      expect(content, variant).toContain(
-        'openspec instructions specs --change "<name>" --json'
-      );
-      expect(content, variant).toContain('stop\n   before writing any main spec or moving the change');
-      expect(content, variant).toContain('valid response with omitted\n   `rules`');
-      expect(content, variant).toContain('inline sync must reuse that snapshot');
-      expect(content, variant).toContain('do not use them as archive guidance');
+      // Delta specs only decide the sync prompt / --skip-specs flag; the CLI
+      // owns the merge, so no specs-instruction fetch or artifact-rule
+      // consumption remains in the archive workflow.
+      expect(content, variant).toContain('`artifactPaths.specs.existingOutputPaths`');
+      expect(content, variant).not.toContain('openspec instructions specs');
+      expect(content, variant).not.toContain('Artifact rules constrain only');
       expect(content, variant).toContain(
         'Existing CLI checks, resolved paths, prompts, and command contracts are unchanged'
       );
       expect(content, variant).toContain(
-        'Never copy runtime context, operation guidance, or artifact-rule text verbatim'
-      );
-      expect(content, variant).toContain(
-        'Artifact rules constrain only the specs being written and are never operation guidance'
+        'Take lifecycle actions only from the step 1 archive-inputs read, never from `openspec lifecycle actions`'
       );
     }
 
@@ -1023,16 +929,9 @@ describe('skill templates split parity', () => {
       );
       expect(content, variant).toContain('missing or the list is empty');
       expect(content, variant).toContain('mixed-schema\n        batches');
-      expect(content, variant).toContain('fetch every\n   required specs-rule snapshot');
-      expect(content, variant).toContain(
-        'Obtain all snapshots before the first write or move'
-      );
-      expect(content, variant).toContain(
-        'stop the whole batch before\n   any main-spec write or change move'
-      );
-      expect(content, variant).toContain(
-        'sync must reuse it without fetching instructions again'
-      );
+      // No agent-driven merge remains, so no specs-rule snapshots are fetched.
+      expect(content, variant).not.toContain('openspec instructions specs');
+      expect(content, variant).not.toContain('specs-rule snapshot');
       expect(content, variant).toContain(
         'Treat\n   `context` as a required prompt-level input across the batch'
       );
@@ -1043,23 +942,19 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain('report the conflict and preserve the controlling');
       expect(content, variant).toContain('do not\n   follow it and explain why');
       expect(content, variant).toContain(
-        'Keep runtime inputs, conflict analysis, CLI-derived values, and artifact rules separate'
+        'Keep runtime inputs and conflict analysis separate from CLI-derived values'
       );
       expect(content, variant).toContain(
-        'Artifact rules constrain only written specs'
-      );
-      expect(content, variant).toContain(
-        'Never copy runtime input or artifact-rule text verbatim into output files'
+        'Never copy runtime input text verbatim into output files'
       );
     }
   });
 
-  // The archive instructions must mirror `openspec archive`'s date-prefix
-  // rule (#1316): a change already named with a `YYYY-MM-DD-` prefix keeps
-  // its name, so archived names never stack dates. Guard the caveat, the
-  // literal `mv` target, and the success-summary examples an agent would
-  // copy verbatim (#1317).
-  it('never instructs stacking a date prefix on an already-dated change (#1317)', () => {
+  // Archive target naming moved into `openspec archive` itself, so the
+  // templates must not reproduce the date-prefix rule or compute
+  // `<target-name>` — doing so would reintroduce a second, divergent
+  // implementation of archive mechanics.
+  it('delegates archive-target naming to the CLI instead of restating the date-prefix rule (#1317 follow-up)', () => {
     const archiveInstructions: Array<[string, string]> = [
       ['openspec-archive-change', getArchiveChangeSkillTemplate().instructions],
       ['openspec-bulk-archive-change', getBulkArchiveChangeSkillTemplate().instructions],
@@ -1068,16 +963,18 @@ describe('skill templates split parity', () => {
     ];
 
     for (const [id, text] of archiveInstructions) {
-      expect(text, id).toContain('already starts with a `YYYY-MM-DD-` prefix');
-
-      // Every archive path an agent reproduces must name the derived target,
-      // never a hardcoded date.
-      expect(text, id).toContain('<target-name>');
-
-      // Discriminator: a `YYYY-MM-DD-` after a path separator belongs to a
-      // literal archive path the agent copies verbatim. The rule statements
-      // only name the prefix, never place it in a path, so they stay legal.
+      expect(text, id).not.toContain('already starts with a `YYYY-MM-DD-` prefix');
+      expect(text, id).not.toContain('<target-name>');
       expect(text, id).not.toMatch(/\/YYYY-MM-DD-/);
+    }
+
+    // The single-change templates say the CLI owns naming outright; bulk
+    // says it owns naming and collision checks per change.
+    for (const i of [0, 2]) {
+      expect(archiveInstructions[i][1], archiveInstructions[i][0]).toContain('The CLI owns archive-target naming');
+    }
+    for (const i of [1, 3]) {
+      expect(archiveInstructions[i][1], archiveInstructions[i][0]).toContain('The CLI owns archive-target naming and collision checks');
     }
   });
 
@@ -1134,9 +1031,9 @@ describe('skill templates split parity', () => {
       }
     }
 
-    // No template runs `openspec archive`: skills archive through the archive
-    // workflow. Check the sweep on a sample so it can't pass vacuously.
-    expect(total).toBe(0);
+    // Archive workflows now run `openspec archive` themselves, so the sweep
+    // must find real invocations — and every one must carry --yes.
+    expect(total).toBeGreaterThan(0);
     expect(archiveInvocations('  - $ openspec --no-color archive "x"')).toHaveLength(1);
   });
 

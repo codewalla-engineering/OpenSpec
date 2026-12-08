@@ -154,6 +154,33 @@ describe('telemetry/comprehension', () => {
     delete process.env.DEVIN_SESSION_ID;
   });
 
+  it('stamps comprehension_attempt with verified attribution', async () => {
+    const { trackComprehensionAttempt } = await import('../../src/telemetry/comprehension.js');
+
+    await trackComprehensionAttempt({
+      changeDir,
+      changeName: 'test-change',
+      attempt: 1,
+      scorePercent: 90,
+      thresholdPercent: 80,
+      questionCount: 5,
+      passed: true,
+      failureCountBefore: 0,
+      verified: false,
+      contextFiles: {},
+    });
+
+    expect(mockCapture).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'comprehension_attempt',
+        properties: expect.objectContaining({
+          result: 'passed',
+          verified: false,
+        }),
+      })
+    );
+  });
+
   it('emits comprehension_attempt with next_milestone on pass', async () => {
     const { trackComprehensionAttempt } = await import('../../src/telemetry/comprehension.js');
 

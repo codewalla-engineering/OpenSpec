@@ -66,67 +66,48 @@ describe('workflow list --json field usage', () => {
     }
   });
 
-  // One text for every profile: it names the sync workflow "if installed"
-  // and the inline merge otherwise, whether or not sync sits beside it.
-  it('keeps bulk archive sync available with and without the sync workflow', () => {
+  // Archive delegates spec merging to `openspec archive`, so the archive
+  // workflows no longer reference the sync workflow at all — with or without
+  // it installed beside them.
+  it('keeps bulk archive identical with and without the sync workflow', () => {
     const variants = [
       [
         getSkillTemplates(['bulk-archive', 'sync']).find((entry) => entry.workflowId === 'bulk-archive')!.template.instructions,
         getSkillTemplates(['bulk-archive'])[0].template.instructions,
-        'openspec-sync-specs',
       ],
       [
         getCommandTemplates(['bulk-archive', 'sync']).find((entry) => entry.id === 'bulk-archive')!.template.content,
         getCommandTemplates(['bulk-archive'])[0].template.content,
-        '/opsx:sync',
       ],
     ] as const;
 
-    for (const [withSync, withoutSync, workflow] of variants) {
-      const syncStep = (text: string) => text.slice(
-        text.indexOf('a. **Sync included delta specs**'),
-        text.indexOf('b. **Verify included delta specs')
-      );
-
+    for (const [withSync, withoutSync] of variants) {
       expect(withoutSync).toBe(withSync);
-      expect(syncStep(withSync)).toContain(
-        `Run the \`${workflow}\` workflow inline if that skill is installed, or otherwise perform the delta-to-main-spec merge inline yourself`
-      );
-      expect(syncStep(withSync)).toContain('`includedDeltas`');
-      expect(syncStep(withSync)).toContain('`excludedDeltas`');
-      expect(withSync).toContain(
-        `If sync is requested, run the \`${workflow}\` workflow inline if that skill is installed, or otherwise perform the delta-to-main-spec merge inline yourself`
-      );
+      expect(withSync).toContain('openspec archive "<name>" --json --yes');
+      expect(withSync).toContain('--skip-specs');
+      expect(withSync).not.toContain('openspec-sync-specs');
+      expect(withSync).not.toContain('/opsx:sync');
     }
   });
 
-  it('keeps archive sync available with and without the sync workflow', () => {
+  it('keeps archive identical with and without the sync workflow', () => {
     const variants = [
       [
         getSkillTemplates(['archive', 'sync']).find((entry) => entry.workflowId === 'archive')!.template.instructions,
         getSkillTemplates(['archive'])[0].template.instructions,
-        'openspec-sync-specs',
       ],
       [
         getCommandTemplates(['archive', 'sync']).find((entry) => entry.id === 'archive')!.template.content,
         getCommandTemplates(['archive'])[0].template.content,
-        '/opsx:sync',
       ],
     ] as const;
 
-    for (const [withSync, withoutSync, workflow] of variants) {
-      const syncStep = (text: string) => text.slice(
-        text.indexOf('4. **Assess delta spec sync state**'),
-        text.indexOf('5. **Perform the archive**')
-      );
-
+    for (const [withSync, withoutSync] of variants) {
       expect(withoutSync).toBe(withSync);
-      expect(syncStep(withSync)).toContain(
-        `run the \`${workflow}\` workflow inline if that skill is installed, or otherwise perform the delta-to-main-spec merge inline yourself`
-      );
-      expect(withSync).toContain(
-        `If sync is requested, run the \`${workflow}\` workflow inline if that skill is installed, or otherwise perform the delta-to-main-spec merge inline yourself`
-      );
+      expect(withSync).toContain('openspec archive "<name>" --json --yes');
+      expect(withSync).toContain('--skip-specs');
+      expect(withSync).not.toContain('openspec-sync-specs');
+      expect(withSync).not.toContain('/opsx:sync');
     }
   });
 });

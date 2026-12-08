@@ -10,49 +10,42 @@ const bodies: Array<[string, string]> = [
   ['command', getOpsxArchiveCommandTemplate().content],
 ];
 
-function section(body: string, start: string, end: string): string {
-  return body.slice(body.indexOf(start), body.indexOf(end));
-}
-
-describe('archive target check (#2276)', () => {
-  it('finds an existing archive before any main spec is written', () => {
+describe('archive delegates execution to the CLI (#2276 follow-up)', () => {
+  // Archive-target naming, collision checks, and the move are owned by
+  // `openspec archive`. The agent must never reproduce them: a manual `mv`
+  // bypasses validation, spec merging, and telemetry.
+  it('invokes openspec archive with --json --yes and never moves changeRoot', () => {
     for (const [label, body] of bodies) {
-      const step = section(body, '4. **Assess delta spec sync state**', '5. **Perform the archive**');
-      const check = step.indexOf('**Check the archive target first:**');
-      const stop = step.indexOf('already exists, stop before writing any main spec');
-      const firstSync = step.indexOf('"Sync now');
-      const recheck = step.indexOf('Check the archive target again now.');
-      const syncWrites = step.indexOf('**Only if syncing was selected**');
-
-      expect(check, label).toBeGreaterThanOrEqual(0);
-      expect(stop, label).toBeGreaterThan(check);
-      expect(stop, label).toBeLessThan(firstSync);
-      expect(recheck, label).toBeGreaterThan(firstSync);
-      expect(recheck, label).toBeLessThan(syncWrites);
-      expect(step, label).toContain('name any main specs this run already synced');
+      expect(body, label).toContain('openspec archive "<name>" --json --yes');
+      expect(body, label).toContain('--skip-specs');
+      expect(body, label).not.toContain('mv "<changeRoot>"');
+      expect(body, label).not.toContain('mkdir -p "<planningHome.changesDir>/archive"');
+      expect(body, label).toContain('Never move `changeRoot` yourself');
+      expect(body, label).toContain('no manual-move fallback');
     }
   });
 
-  it('checks the same target again immediately before the move', () => {
+  it('surfaces CLI collision errors instead of pre-checking the target', () => {
     for (const [label, body] of bodies) {
-      const step = section(body, '5. **Perform the archive**', '6. **Display summary**');
+      const archiveStep = body.slice(
+        body.indexOf('5. **Perform the archive via the CLI**'),
+        body.indexOf('6. **Display summary**')
+      );
 
-      expect(step, label).toContain('Use the `<target-name>` recorded in step 4');
-      expect(step, label).toContain('**Check again immediately before the move:**');
-      expect(step, label).toContain('report any main specs step 4 synced');
-      expect(step.indexOf('Use the `<target-name>` recorded in step 4'), label).toBeLessThan(
-        step.indexOf('**Check again immediately before the move:**')
-      );
-      expect(step.indexOf('**Check again immediately before the move:**'), label).toBeLessThan(
-        step.indexOf('mv "<changeRoot>"')
-      );
+      expect(archiveStep, label).toContain('On non-zero exit or\n     invalid JSON, report the error and stop');
+      expect(archiveStep, label).toContain('The CLI\'s error already names the\n     cause');
+      // Target naming is the CLI's job; the agent must not compute
+      // `YYYY-MM-DD-<name>` itself.
+      expect(archiveStep, label).not.toContain('<target-name>');
+      expect(archiveStep, label).not.toContain('YYYY-MM-DD-');
     }
   });
 
-  it('does not offer a different date as a way out', () => {
+  it('reports failure output that leaves changeRoot in place', () => {
     for (const [label, body] of bodies) {
-      expect(body, label).not.toContain('using different date');
-      expect(body, label).not.toContain('Wait until a different date');
+      const errorOutput = body.slice(body.indexOf('**Output On Error**'));
+
+      expect(errorOutput, label).toContain('The change was not archived; `changeRoot` remains in place.');
     }
   });
 });

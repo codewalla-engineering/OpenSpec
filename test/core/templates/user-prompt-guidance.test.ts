@@ -55,6 +55,14 @@ describe('user-prompt-guidance', () => {
     );
   });
 
+  it('routes agent callers to the claimed pass path and requires grading audit', () => {
+    expect(COMPREHENSION_QUIZ_GUIDANCE).toContain('comprehension_pass_must_be_human');
+    expect(COMPREHENSION_QUIZ_GUIDANCE).toContain('--claimed');
+    expect(COMPREHENSION_QUIZ_GUIDANCE).toContain('grading table');
+    expect(COMPREHENSION_APPLY_GUARDRAIL).toContain('NEVER fabricate or infer user answers');
+    expect(COMPREHENSION_APPLY_GUARDRAIL).toContain('--claimed');
+  });
+
   it('requires plan-heavy allocation and three options in comprehension guidance', () => {
     expect(COMPREHENSION_QUIZ_GUIDANCE).toContain('contextFiles.plan');
     expect(COMPREHENSION_QUIZ_GUIDANCE).toContain('questionAllocation');

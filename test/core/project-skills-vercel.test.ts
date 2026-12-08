@@ -230,12 +230,13 @@ describe("a project's skills, installed through the skills package", { timeout: 
     expect(readFileSync(lockPath(), 'utf8')).toBe(lock);
   });
 
-  it('states the sync safeguards for an agent that has to merge specs itself', () => {
+  it('delegates archiving to the CLI so telemetry and validation cannot be bypassed', () => {
     for (const name of ['openspec-archive-change', 'openspec-bulk-archive-change']) {
       const text = published(name);
-      expect(text).toContain('When you merge inline because the sync skill is not installed, keep its safeguards.');
-      expect(text).toContain('retire_capabilities: true');
-      expect(text).toContain('openspec validate --specs');
+      expect(text).toContain('openspec archive "<name>" --json --yes');
+      expect(text).toContain('--skip-specs');
+      expect(text).toContain('Never move `changeRoot` yourself');
+      expect(text).not.toContain('mv "<changeRoot>"');
     }
   });
 

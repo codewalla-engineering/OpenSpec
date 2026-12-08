@@ -168,6 +168,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - On Cursor, you may use the **AskUserQuestion tool** instead of plain chat for this step.
    - Grade: `score_percent = round(correct / question_count * 100)`
    - Pass when `score_percent >= comprehension.thresholdPercent` (default 80)
+   - Show the grading table before recording: each question, the user's answer, the correct answer, and correct/incorrect — so the user can audit that grading was honest
 
    **On failure (score below threshold)**
    - Announce score and that a new quiz is required
@@ -179,6 +180,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    ```bash
    openspec instructions apply --change "<name>" --record-comprehension-pass --score <score> --attempt <n> --question-count <count> --json
    ```
+   - If the command is rejected with `comprehension_pass_must_be_human` (agent caller detected), re-run it with `--claimed` appended — this records the pass as agent-claimed (unverified), which still unblocks apply
    - Re-run `openspec instructions apply --change "<name>" --json`
    - Confirm `state` is `"ready"` and `comprehension.passed` is true before continuing
 
@@ -347,7 +349,9 @@ What would you like to do?
 - NEVER implement code or mark tasks while `missingComprehension` is true
 - NEVER skip the comprehension quiz when the apply JSON requires it
 - NEVER answer comprehension quiz questions yourself — the human developer must answer every question
+- NEVER fabricate or infer user answers; if the user does not know an answer, treat it as a failed attempt and re-quiz
 - NEVER call `--record-comprehension-pass` until the user has answered every question
+- On `comprehension_pass_must_be_human`, re-run the record command with `--claimed`; never ask the user to run it manually as the only path
 - If the user asks to skip the quiz, refuse and explain they must pass or set comprehension.enabled: false in openspec/config.yaml
 - Do NOT run Playwright or browser tests during apply. If the user explicitly asks to also "run tests", "verify UI", or "check in browser" in the same message, complete all tasks first, then invoke openspec-verify-change (or `openspec-verify-change`) to handle browser verification — do not do it inline during apply
 

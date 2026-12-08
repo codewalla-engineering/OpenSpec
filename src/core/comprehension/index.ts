@@ -148,6 +148,8 @@ export function recordComprehensionPass(input: {
   questionCount: number;
   pendingTaskCount?: number;
   artifactPresence?: ArtifactPresence;
+  verified?: boolean;
+  recordedBy?: string;
 }): ComprehensionPassRecord {
   const config = resolveComprehensionConfig(input.projectConfig);
 
@@ -180,6 +182,8 @@ export function recordComprehensionPass(input: {
     attempt: input.attempt,
     questionCount: stats.questionCount,
     specFingerprint: fingerprint,
+    verified: input.verified,
+    recordedBy: input.recordedBy,
   });
 
   writePassRecord(input.changeDir, record);

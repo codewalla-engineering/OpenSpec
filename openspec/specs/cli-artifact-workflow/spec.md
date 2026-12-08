@@ -2,9 +2,7 @@
 
 ## Purpose
 Define artifact workflow CLI behavior (`status`, `instructions`, `templates`, and setup flows) for scaffolded and active changes.
-
 ## Requirements
-
 ### Requirement: Status Command
 
 The system SHALL display artifact completion status for a change, including scaffolded (empty) changes.
@@ -394,19 +392,28 @@ Apply instructions SHALL report `state: "blocked"` with `missingComprehension: t
 - **THEN** apply instructions return `ready` with `lifecycle` fields intact
 
 ### Requirement: Apply templates include comprehension guidance
-The apply skill and command templates, rendered through upstream's shared apply instructions, SHALL include the comprehension quiz step and guardrails (human answers every question, agents never self-record a pass) on every supported tool surface without truncation.
+The apply skill and command templates, rendered through upstream's shared apply instructions, SHALL include the comprehension quiz step and guardrails on every supported tool surface without truncation. Guardrails SHALL require that the human answers every question, that the agent never answers questions on the user's behalf, that the agent shows a per-question grading table for audit, and that the agent records a passing score via the claimed pass path when the human-only record command is unavailable to it.
 
 #### Scenario: Guidance present on all surfaces
 - **WHEN** apply skills and commands are generated for any supported tool
 - **THEN** each contains the comprehension quiz step and the human-answers guardrail
 
-### Requirement: Human-only pass recording preserved
-Recording a comprehension pass via `openspec instructions apply --record-comprehension-pass` or `openspec quiz --record-pass` SHALL be rejected with `comprehension_pass_must_be_human` when the detected caller is `devin`, `cursor-agent`, or `ci`.
+#### Scenario: Agent records via claimed path
+- **WHEN** an agent completes a quiz the human answered in chat with a passing score
+- **THEN** the template instructs it to record the pass via the claimed flag and to display the grading table
 
-#### Scenario: Agent caller rejected
-- **WHEN** the record command runs with `DEVIN_*` environment markers
+### Requirement: Human-only pass recording preserved
+Recording a comprehension pass via `openspec instructions apply --record-comprehension-pass` or `openspec quiz --record-pass` without the claimed flag SHALL be rejected with `comprehension_pass_must_be_human` when the detected caller is `devin`, `cursor-agent`, or `ci`. When the claimed flag is present, agent callers SHALL be permitted to record the pass, and the resulting pass record SHALL carry verification attribution marking it as agent-claimed rather than human-verified. `automation` and `human` callers SHALL retain the ability to record unflagged passes.
+
+#### Scenario: Agent caller rejected without claimed flag
+- **WHEN** the record command runs with `DEVIN_*` environment markers and no claimed flag
 - **THEN** it exits 1 with `comprehension_pass_must_be_human` and attempt counters are unchanged
+
+#### Scenario: Agent caller accepted with claimed flag
+- **WHEN** the record command runs with `DEVIN_*` environment markers and the claimed flag, a valid score, and required parameters
+- **THEN** it records the pass with agent-claimed attribution and exits 0
 
 #### Scenario: Pass invalidated by artifact edits
 - **WHEN** delta specs, `plan.md`, or `tasks.md` change after a pass
 - **THEN** apply instructions require the quiz again
+

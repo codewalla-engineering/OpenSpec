@@ -141,6 +141,43 @@ describe('comprehension pass record', () => {
     ).toThrow(ComprehensionPassError);
   });
 
+  it('round-trips verified and recorded_by attribution', async () => {
+    const fp = fingerprintSpecFiles([specPath]);
+    const record = buildPassRecord({
+      scorePercent: 90,
+      thresholdPercent: 80,
+      attempt: 1,
+      questionCount: 5,
+      specFingerprint: fp,
+      verified: false,
+      recordedBy: 'devin',
+    });
+    writePassRecord(dir, record);
+
+    const read = readPassRecord(dir);
+    expect(read?.verified).toBe(false);
+    expect(read?.recorded_by).toBe('devin');
+    expect(isPassValid(read, fp)).toBe(true);
+  });
+
+  it('parses legacy records without verification fields', async () => {
+    const fp = fingerprintSpecFiles([specPath]);
+    const legacy = buildPassRecord({
+      scorePercent: 90,
+      thresholdPercent: 80,
+      attempt: 1,
+      questionCount: 5,
+      specFingerprint: fp,
+    });
+    writePassRecord(dir, legacy);
+
+    const read = readPassRecord(dir);
+    expect(read?.passed).toBe(true);
+    expect(read?.verified).toBeUndefined();
+    expect(read?.recorded_by).toBeUndefined();
+    expect(isPassValid(read, fp)).toBe(true);
+  });
+
   it('checkComprehensionGate cannot be disabled via config', () => {
     const gate = checkComprehensionGate(dir, [specPath], {
       schema: 'spec-driven',
