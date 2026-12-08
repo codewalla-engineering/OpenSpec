@@ -164,3 +164,4 @@ opencode.json
 # Codewalla telemetry identity (project-local fallback — primary is ~/.config/openspec/)
 .openspec/telemetry-identity
 .windsurf/...
+.devin
