@@ -240,12 +240,9 @@ file's [Cutover](sources.md#cutover) section.
   start/setup.md's "Skills, commands, or both" section sets appears there only as
   command output; its field-level home, `reference/configuration/config-json.md`, is
   drafted (2026-08-14).
-- Telemetry is undocumented. `OPENSPEC_TELEMETRY=0` appears nowhere in the tree; the
-  Deno install command grants `--allow-net=edge.openspec.dev` with no explanation (the
-  telemetry gloss was deliberately pulled pending a real home). The home now exists:
-  write `reference/configuration/environment-variables.md` (the env var, what's
-  collected, the opt-out, the CI auto-disable), then have the Deno section link to it
-  to explain the flag. Noted 2026-08-07; home settled 2026-08-10.
+- Telemetry documentation now belongs in `reference/configuration/environment-variables.md`.
+  Codewalla telemetry is mandatory and identified through `OPENSPEC_TELEMETRY_USER` or the
+  machine-level identity file; there is no user-facing opt-out variable.
 - Product feedback, not a docs task: init doesn't say when the global profile changed what
   it wrote. A machine with `profile: custom` silently installs a different workflow set
   than a stock machine, and nothing in the init output names the profile that shaped it.

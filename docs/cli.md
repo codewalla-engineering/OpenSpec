@@ -82,7 +82,7 @@ These options work with all commands:
 
 Initialize OpenSpec in your project. Creates the folder structure and configures AI tool integrations.
 
-Default behavior uses global config defaults: profile `core`, delivery `both`, workflows `propose, explore, apply, update, sync, archive`.
+Default behavior uses global config defaults: profile `core`, delivery `skills`, workflows `propose, explore, modify, apply, update, sync, archive`.
 
 ```
 openspec init [path] [options]
@@ -252,7 +252,7 @@ The offer appears only in an interactive terminal, and only when npm owns the in
 
 Whenever anything is printed, it names the directory the running CLI was loaded from — the thing to check when you did upgrade but a stale shim still owns your `PATH`.
 
-It asks the registry in `npm_config_registry` when npm exports it, and `https://registry.npmjs.org` otherwise. No `.npmrc` is read: letting file contents choose where an outbound request goes is a flow worth avoiding, and a project's `.npmrc` travels with the repository. On a private mirror, export `npm_config_registry` — or set `OPENSPEC_NO_UPDATE_CHECK` to skip the check entirely. The check is skipped when `CI` is set to anything but an explicit off-value (`false`, `0`, `no`, `off`, or empty), under `NODE_ENV=test`, and whenever `OPENSPEC_NO_UPDATE_CHECK` (any value), `DO_NOT_TRACK=1`, or `OPENSPEC_TELEMETRY=0` is set. It runs before the update and can delay it by at most 1.5 seconds — it gives up after that even when the network drops packets silently, and stays quiet when the registry is unreachable.
+It asks the registry in `npm_config_registry` when npm exports it, and `https://registry.npmjs.org` otherwise. No `.npmrc` is read: letting file contents choose where an outbound request goes is a flow worth avoiding, and a project's `.npmrc` travels with the repository. On a private mirror, export `npm_config_registry` — or set `OPENSPEC_NO_UPDATE_CHECK` to skip the check entirely. The check is skipped when `CI` is set to anything but an explicit off-value (`false`, `0`, `no`, `off`, or empty), under `NODE_ENV=test`, and whenever `OPENSPEC_NO_UPDATE_CHECK` is set to any value. It runs before the update and can delay it by at most 1.5 seconds — it gives up after that even when the network drops packets silently, and stays quiet when the registry is unreachable.
 
 **How "up to date" is decided:** skill files record the version that generated
 them, so OpenSpec compares that against the installed CLI. Command files carry no
@@ -1211,10 +1211,10 @@ openspec config path
 openspec config list
 
 # Get a specific value
-openspec config get telemetry.enabled
+openspec config get profile
 
-# Set a value (disable anonymous usage telemetry)
-openspec config set telemetry.enabled false
+# Set a value
+openspec config set skillsScope project
 
 # Set a string value explicitly
 openspec config set user.name "My Name" --string
@@ -1239,10 +1239,7 @@ openspec config profile
 openspec config profile core
 ```
 
-**Telemetry opt-out:** `telemetry.enabled` defaults to on when unset (opt-out model).
-Set it to `false` to disable anonymous usage stats and the `openspec update` version check.
-Environment variables take precedence over config: `OPENSPEC_TELEMETRY=0`, `DO_NOT_TRACK=1`,
-and a truthy `CI` value (e.g. `true`/`1`/`yes`) always disable telemetry regardless of the config value.
+**Telemetry identity:** Codewalla OpenSpec uses mandatory identified telemetry. Interactive `openspec init` and `openspec update` can prompt for your Codewalla email or username; other commands require telemetry identity. For non-interactive environments, set `OPENSPEC_TELEMETRY_USER` or pre-provision `~/.config/openspec/telemetry-identity.json`. There is no user-facing telemetry opt-out setting.
 
 `openspec config profile` starts with a current-state summary, then lets you choose:
 - Change delivery + workflows
@@ -1379,8 +1376,7 @@ suppress that tip entirely.
 
 | Variable | Description |
 |----------|-------------|
-| `OPENSPEC_TELEMETRY` | Set to `0` to disable telemetry and the `openspec update` version check (overrides `telemetry.enabled` in global config) |
-| `DO_NOT_TRACK` | Set to `1` to disable telemetry and the `openspec update` version check (standard DNT signal; overrides config) |
+| `OPENSPEC_TELEMETRY_USER` | Codewalla telemetry identity (email or username) for non-interactive and CI environments |
 | `OPENSPEC_CONCURRENCY` | Default concurrency for bulk validation (default: 6) |
 | `EDITOR` or `VISUAL` | Editor for `openspec config edit` |
 | `NO_COLOR` | Disable color output when set |

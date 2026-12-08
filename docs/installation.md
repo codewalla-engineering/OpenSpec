@@ -16,7 +16,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.ps1 | iex
 ```
 
-The installer picks the newest release whose files are all attached and the right file for your machine, checks it against the release's `SHA256SUMS`, and installs it to `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\openspec`, added to your user `PATH`). Set `OPENSPEC_INSTALL_DIR` to choose another folder, or `OPENSPEC_VERSION=v1.15.0` to pin a release. Prefer npm or another package manager? See [Package Managers](#package-managers).
+The installer picks the newest release whose files are all attached and the right file for your machine, checks it against the release's `SHA256SUMS`, and installs it to `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\openspec`, added to your user `PATH`). Set `OPENSPEC_INSTALL_DIR` to choose another folder, or `OPENSPEC_VERSION=v1.4.0` to pin a release. Prefer npm or another package manager? See [Package Managers](#package-managers).
 
 To install by hand, download your platform's file from the [latest release](https://github.com/codewalla-engineering/OpenSpec/releases/latest), rename it to `openspec` (`openspec.exe` on Windows), make it executable on macOS and Linux (`chmod +x openspec`), and put it on your `PATH`:
 
@@ -143,16 +143,16 @@ Yarn 2 and later (Berry) removed the `global` command. On those versions, instal
 ### deno
 
 Deno sometimes has issues parsing the @latest tag, but we can specify a version while installing initially.
-If that happens, you could try to change the @latest tag with the version, something like `@^1.3.1`
+If that happens, you could try to change the @latest tag with the version, something like `@^1.4.0`
 
 ```bash
 deno install --global \
-  --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=edge.openspec.dev \
+  --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=us.i.posthog.com \
   npm:@codewalla_india/openspec@latest
 # or
 deno install --global \
-  --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=edge.openspec.dev \
-  npm:@codewalla_india/openspec@^1.3.1
+  --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=us.i.posthog.com \
+  npm:@codewalla_india/openspec@^1.4.0
 ```
 
 Note: If your subcommands launch external tools, like config edit, feedback, or workspace open, you may need a scoped --allow-run=<program>.

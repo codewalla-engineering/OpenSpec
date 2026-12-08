@@ -1572,13 +1572,13 @@ Schema: spec-driven
 Source: package
 
 proposal:
-  /usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/proposal.md
+  /usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/proposal.md
 specs:
-  /usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/spec.md
+  /usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/spec.md
 design:
-  /usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/design.md
+  /usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/design.md
 tasks:
-  /usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/tasks.md
+  /usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/tasks.md
 ```
 
 `Source` names where the schema resolved from: `project` (`openspec/schemas/` in your project), `user` (a global override), or `package` (built into the CLI). Project wins over user, user over package.
@@ -1586,19 +1586,19 @@ tasks:
 ```json
 {
   "proposal": {
-    "path": "/usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/proposal.md",
+    "path": "/usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/proposal.md",
     "source": "package"
   },
   "specs": {
-    "path": "/usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/spec.md",
+    "path": "/usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/spec.md",
     "source": "package"
   },
   "design": {
-    "path": "/usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/design.md",
+    "path": "/usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/design.md",
     "source": "package"
   },
   "tasks": {
-    "path": "/usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven/templates/tasks.md",
+    "path": "/usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven/templates/tasks.md",
     "source": "package"
   }
 }
@@ -1709,7 +1709,7 @@ openspec schema which --all        # every schema, grouped by source
 ```
 Schema: spec-driven
 Source: package
-Path: /usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven
+Path: /usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven
 ```
 
 When a higher-priority copy hides another, a `Shadows:` section lists the hidden copies. With `--json`:
@@ -1783,7 +1783,7 @@ openspec schema fork spec-driven my-flow
 ```
 ✔ Forked 'spec-driven' to 'my-flow'
 
-Source: /usr/local/lib/node_modules/@fission-ai/openspec/schemas/spec-driven (package)
+Source: /usr/local/lib/node_modules/@codewalla_india/openspec/schemas/spec-driven (package)
 Destination: /Users/you/projects/my-app/openspec/schemas/my-flow
 ```
 
@@ -2414,7 +2414,7 @@ Without `--check`, this command is local and makes no network request. It works 
 For a global npm install:
 
 ```text
-OpenSpec 1.13.2 (npm, global)
+OpenSpec 1.3.1 (npm, global)
 ```
 
 The install scope is `global`, `project`, `temporary` for an ephemeral runner such as npx, `source` for a checkout, or `standalone` for the [standalone install](../start/installation.md#install). OpenSpec omits details it cannot identify instead of guessing.
@@ -2424,9 +2424,9 @@ The install scope is `global`, `project`, `temporary` for an ephemeral runner su
 ```json
 {
   "schemaVersion": 1,
-  "version": "1.13.2",
+  "version": "1.3.1",
   "install": {
-    "location": "/opt/homebrew/lib/node_modules/@fission-ai/openspec",
+    "location": "/opt/homebrew/lib/node_modules/@codewalla_india/openspec",
     "packageManager": "npm",
     "scope": "global"
   }
@@ -2436,24 +2436,24 @@ The install scope is `global`, `project`, `temporary` for an ephemeral runner su
 With `--check`, an available update adds the latest version and a command when OpenSpec can identify a safe command for that install:
 
 ```text
-OpenSpec 1.13.2 (npm, global)
-Update available: 1.14.0
-  npm install -g @fission-ai/openspec@latest
+OpenSpec 1.3.1 (npm, global)
+Update available: 1.4.0
+  npm install -g @codewalla_india/openspec@latest
 ```
 
 ```json
 {
   "schemaVersion": 1,
-  "version": "1.13.2",
+  "version": "1.3.1",
   "install": {
-    "location": "/opt/homebrew/lib/node_modules/@fission-ai/openspec",
+    "location": "/opt/homebrew/lib/node_modules/@codewalla_india/openspec",
     "packageManager": "npm",
     "scope": "global"
   },
   "update": {
     "status": "available",
-    "latest": "1.14.0",
-    "command": "npm install -g @fission-ai/openspec@latest",
+    "latest": "1.4.0",
+    "command": "npm install -g @codewalla_india/openspec@latest",
     "canSelfUpgrade": true
   }
 }
@@ -2470,7 +2470,7 @@ Update status values:
 
 For the standalone install, the update command is `openspec install`, and the check matches what that command can get: the newest stable release on GitHub that has its `SHA256SUMS` attached. A release published minutes ago whose files are not attached yet is not offered. npm registry settings do not apply to this check.
 
-Because `--check` is an explicit request, it runs even when telemetry is off (`DO_NOT_TRACK`, `OPENSPEC_TELEMETRY=0`, `telemetry.enabled: false`) and in CI. It is turned off only by `OPENSPEC_NO_UPDATE_CHECK`, or, for npm installs, by a rejected non-HTTPS registry override. The background check in `openspec update` still stays off for all of these. Disabled and offline checks still exit 0 because update availability is advisory. This command never upgrades OpenSpec; `canSelfUpgrade` only reports whether the existing `openspec update` path could safely upgrade this copy.
+Because `--check` is an explicit request, it runs even in CI. It is turned off only by `OPENSPEC_NO_UPDATE_CHECK`, `NODE_ENV=test`, or, for npm installs, by a rejected non-HTTPS registry override. The background check in `openspec update` still stays off in CI and when `OPENSPEC_NO_UPDATE_CHECK` is set. Disabled and offline checks still exit 0 because update availability is advisory. This command never upgrades OpenSpec; `canSelfUpgrade` only reports whether the existing `openspec update` path could safely upgrade this copy.
 
 **Exit codes**
 
@@ -2483,12 +2483,12 @@ Installs the standalone `openspec`. Run it from an npm or Homebrew install to sw
 
 ```bash
 openspec install          # newest release
-openspec install 1.15.0   # a specific release
+openspec install 1.4.0   # a specific release
 ```
 
 It runs the [install script](../start/installation.md#install), which picks the newest release whose files are all attached and the file for your machine, and checks it against that release's `SHA256SUMS`:
 
-- **From a package manager**: installs to `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\openspec`) and prints the command that removes the old copy, such as `npm uninstall -g @fission-ai/openspec`. It never removes that copy itself.
+- **From a package manager**: installs to `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\openspec`) and prints the command that removes the old copy, such as `npm uninstall -g @codewalla_india/openspec`. It never removes that copy itself.
 - **From the standalone install**: replaces the running file where it is, under its own name.
 
 Afterwards it says which copy `openspec` now runs, since a package-manager copy earlier on your PATH keeps running until you remove it.
@@ -2497,7 +2497,7 @@ Afterwards it says which copy `openspec` now runs, since a package-manager copy 
 
 | Argument | What it is |
 |---|---|
-| `version` | Release to install, like `1.15.0`. Optional; defaults to the latest. |
+| `version` | Release to install, like `1.4.0`. Optional; defaults to the latest. |
 
 `OPENSPEC_INSTALL_DIR` and `OPENSPEC_INSTALL_NAME` choose another folder or file name.
 
@@ -2515,7 +2515,7 @@ openspec feedback "Validate output is hard to scan"
 openspec feedback "Archive fails on Windows" --body "Steps: init, propose, archive. Error: EPERM."
 ```
 
-The CLI files your message as a GitHub issue on the `Fission-AI/OpenSpec` repo through your `gh` CLI. The title becomes `Feedback: <message>`. The body uses the bug form's headings: your message under `What happened`, your `--body` text under `Details`, and a `Minimal steps to reproduce` section asking you to add the steps, since the CLI can't fill those in. A footer adds CLI version, platform, and timestamp. The issue gets the `feedback` label. If the repo doesn't define that label, the CLI retries without it and says so.
+The CLI files your message as a GitHub issue on the `codewalla-engineering/OpenSpec` repo through your `gh` CLI. The title becomes `Feedback: <message>`. The body uses the bug form's headings: your message under `What happened`, your `--body` text under `Details`, and a `Minimal steps to reproduce` section asking you to add the steps, since the CLI can't fill those in. A footer adds CLI version, platform, and timestamp. The issue gets the `feedback` label. If the repo doesn't define that label, the CLI retries without it and says so.
 
 **Arguments**
 
@@ -2535,7 +2535,7 @@ On success:
 
 ```
 ✓ Feedback submitted successfully!
-Issue URL: https://github.com/Fission-AI/OpenSpec/issues/1234
+Issue URL: https://github.com/codewalla-engineering/OpenSpec/issues/1234
 ```
 
 Without `gh` installed, or with `gh` not logged in, nothing is submitted. The CLI prints your formatted feedback between `--- FORMATTED FEEDBACK ---` markers, then a link that opens the bug report form with the title, what happened (your message and `--body` text), CLI version, and environment (platform and Node version) filled in. You complete the rest of the form in the browser. The not-logged-in path adds `To auto-submit in the future: gh auth login`.

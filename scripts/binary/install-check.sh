@@ -11,7 +11,7 @@ ext=""
 case "$asset" in *.exe) ext=".exe" ;; esac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" OPENSPEC_TELEMETRY=0 OPENSPEC_NO_UPDATE_CHECK=1
+export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" OPENSPEC_TELEMETRY_USER=openspec-ci OPENSPEC_TELEMETRY_DISABLE=1 OPENSPEC_NO_UPDATE_CHECK=1
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 # 1. From the Node build, into a fresh folder.

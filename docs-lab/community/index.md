@@ -43,6 +43,6 @@ Built something with OpenSpec? We'd love to see it.
 
 To be listed, your schema or project must have a public repository, an open-source license, and documented OpenSpec usage. It must work without a proprietary hosted service; optional hosted offerings are fine.
 
-[Open an issue](https://github.com/Fission-AI/OpenSpec/issues/new/choose) with the name, repository link, license, and one sentence describing what users can do with it. Keep it factual and avoid promotional claims, referral links, and tracking links.
+[Open an issue](https://github.com/codewalla-engineering/OpenSpec/issues/new/choose) with the name, repository link, license, and one sentence describing what users can do with it. Keep it factual and avoid promotional claims, referral links, and tracking links.
 
 Use the same process to update or remove a listing.

@@ -27,12 +27,12 @@ Install the standalone OpenSpec binary (on Alpine Linux, `apk add libstdc++ libg
 
 ```bash
 # macOS / Linux
-curl -fsSL https://openspec.dev/cli/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://openspec.dev/cli/install.ps1 | iex
+irm https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.ps1 | iex
 ```
 
 If the user would rather use a package manager, or the installer fails, continue with step 2.
@@ -44,13 +44,13 @@ Run `node --version`. Installing with a package manager needs Node.js 22.20.0 or
 Use whichever package manager is already on PATH, preferring npm:
 
 ```bash
-npm install -g @fission-ai/openspec@latest
-pnpm add -g @fission-ai/openspec@latest
-bun add --global @fission-ai/openspec@latest
-yarn global add @fission-ai/openspec@latest   # Yarn 1.x only
+npm install -g @codewalla_india/openspec@latest
+pnpm add -g @codewalla_india/openspec@latest
+bun add --global @codewalla_india/openspec@latest
+yarn global add @codewalla_india/openspec@latest   # Yarn 1.x only
 ```
 
-Don't pick based on this project's lockfile: a global install has nothing to do with how this repo's own dependencies are installed. If none of those four is available, stop and say so; don't improvise an install. (On Nix, point the user at the Nix section of https://openspec.dev/docs/installation instead.)
+Don't pick based on this project's lockfile: a global install has nothing to do with how this repo's own dependencies are installed. If none of those four is available, stop and say so; don't improvise an install. (On Nix, point the user at the Nix section of https://github.com/codewalla-engineering/OpenSpec/blob/main/docs/installation.md instead.)
 
 Show the exact command and get confirmation before running it; this installs software outside the project, and the user may want a different package manager to own it.
 
@@ -80,4 +80,4 @@ Finish by telling the user how to invoke OpenSpec in their tool, using the "Gett
 
 EXECUTE NOW: Complete the TODO list above to achieve: the OpenSpec CLI installed, this project initialized, and the user told exactly how to invoke OpenSpec in their AI coding tool.
 
-More context for agents: https://openspec.dev/llms.txt
+More context for agents: https://github.com/codewalla-engineering/OpenSpec/tree/main/docs

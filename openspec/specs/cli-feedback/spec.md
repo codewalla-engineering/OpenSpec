@@ -124,18 +124,19 @@ The system SHALL include relevant metadata in the GitHub Issue body.
 
 ### Requirement: Feedback always works
 
-The system SHALL allow feedback submission regardless of telemetry settings.
+The system SHALL allow feedback submission when telemetry identity is configured, regardless of telemetry network availability.
 
-#### Scenario: Feedback with telemetry disabled
+#### Scenario: Feedback with telemetry network failure
 
-- **WHEN** user has disabled telemetry via `OPENSPEC_TELEMETRY=0`
-- **AND** user runs `openspec feedback "message"`
+- **WHEN** the telemetry network request fails
+- **AND** user runs `openspec feedback "message"` with telemetry identity configured
 - **THEN** the feedback is still submitted via `gh` CLI
-- **AND** telemetry events are not sent
+- **AND** the telemetry failure is silent
 
 #### Scenario: Feedback in CI environment
 
 - **WHEN** `CI=true` is set in the environment
+- **AND** telemetry identity is configured
 - **AND** user runs `openspec feedback "message"`
 - **THEN** the feedback submission proceeds normally (if `gh` is available and authenticated)
 

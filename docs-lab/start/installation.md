@@ -8,13 +8,13 @@
 On macOS or Linux, in your terminal:
 
 ```bash
-curl -fsSL https://openspec.dev/cli/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://openspec.dev/cli/install.ps1 | iex
+irm https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.ps1 | iex
 ```
 
 If the installer prints an `export PATH=...` line, run it. Then [check it worked](#check-it-worked).
@@ -24,16 +24,16 @@ If the installer prints an `export PATH=...` line, run it. Then [check it worked
 Paste this into your AI chat:
 
 ```text
-Fetch https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/install.md and follow it.
+Fetch https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/install.md and follow it.
 ```
 
 Or, in your terminal, pipe it into a CLI agent (Claude Code shown):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/install.md | claude
+curl -fsSL https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/install.md | claude
 ```
 
-That fetches [install.md at the repo root](https://github.com/Fission-AI/OpenSpec/blob/main/install.md), a prompt written for any agent that can run shell commands (a few IDE integrations can't). Expect your assistant to:
+That fetches [install.md at the repo root](https://github.com/codewalla-engineering/OpenSpec/blob/main/install.md), a prompt written for any agent that can run shell commands (a few IDE integrations can't). Expect your assistant to:
 
 1. Skip the install if the CLI is already on your machine, and offer to update it the way it was installed. If that was npm or Homebrew, mention once that `openspec install` switches to the standalone install, without pushing it. Otherwise, show you the install command above and wait for your confirmation before running it.
 2. Use npm instead only if you ask for it or the installer fails, and stop if your Node is older than 22.20.0.
@@ -56,7 +56,7 @@ node --version
 If that prints `v22.20.0` or higher, install with npm:
 
 ```npm
-npm install -g @fission-ai/openspec@latest
+npm install -g @codewalla_india/openspec@latest
 ```
 
 If not, install a newer Node from [nodejs.org](https://nodejs.org) or through your version manager (nvm, fnm, asdf, volta), or use the [standalone install](#install) instead.
@@ -85,34 +85,34 @@ Deno installs the CLI from npm and needs explicit permission flags. In your term
 
 ```bash
 deno install --global \
-  --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=edge.openspec.dev \
-  npm:@fission-ai/openspec@latest
+  --allow-read --allow-write --allow-env --allow-sys=cpus,homedir --allow-net=us.i.posthog.com \
+  npm:@codewalla_india/openspec@latest
 ```
 
 Some commands launch another program: [`openspec config edit`](../reference/cli.md) opens your editor. Deno interrupts those with a permission prompt on every run. To stop it asking, add a scoped `--allow-run=<program>` to the install command.
 
 > [!NOTE]
-> If Deno can't resolve `@latest`, pin a version range instead: `npm:@fission-ai/openspec@^1.7.0`.
+> If Deno can't resolve `@latest`, pin a version range instead: `npm:@codewalla_india/openspec@^1.4.0`.
 
 ### Nix
 
 The OpenSpec repo ships a Nix flake. Add it to your profile. In your terminal:
 
 ```bash
-nix profile add github:Fission-AI/OpenSpec
+nix profile add github:codewalla-engineering/OpenSpec
 ```
 
-If `add` is unavailable, use `nix profile install github:Fission-AI/OpenSpec` instead.
+If `add` is unavailable, use `nix profile install github:codewalla-engineering/OpenSpec` instead.
 
 Or run a one-off command first, without installing:
 
 ```bash
-nix run github:Fission-AI/OpenSpec -- --version
+nix run github:codewalla-engineering/OpenSpec -- --version
 ```
 
 That leaves nothing on your PATH, so there's no install to check afterward.
 
-To put OpenSpec in a project dev shell instead, add the flake as an input and use its default package; [flake.nix](https://github.com/Fission-AI/OpenSpec/blob/main/flake.nix) lists the outputs.
+To put OpenSpec in a project dev shell instead, add the flake as an input and use its default package; [flake.nix](https://github.com/codewalla-engineering/OpenSpec/blob/main/flake.nix) lists the outputs.
 
 The Nix package ships the Bash, Fish, and Zsh completion scripts at the standard
 locations (`share/bash-completion/completions`, `share/fish/vendor_completions.d`,
@@ -136,17 +136,17 @@ Next, [set up your project](setup.md). If your assistant already ran init, that 
 To pick a version or a folder, set a variable before `sh`:
 
 ```bash
-curl -fsSL https://openspec.dev/cli/install.sh | OPENSPEC_VERSION=v1.15.0 sh
+curl -fsSL https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.sh | OPENSPEC_VERSION=v1.4.0 sh
 ```
 
-- **`OPENSPEC_VERSION`**: the release to install, such as `v1.15.0`. The default is the newest release.
+- **`OPENSPEC_VERSION`**: the release to install, such as `v1.4.0`. The default is the newest release.
 - **`OPENSPEC_INSTALL_DIR`**: the folder to install to. The default is `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\openspec`).
 
 On Windows, set the variable first:
 
 ```powershell
-$env:OPENSPEC_VERSION = 'v1.15.0'
-irm https://openspec.dev/cli/install.ps1 | iex
+$env:OPENSPEC_VERSION = 'v1.4.0'
+irm https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.ps1 | iex
 ```
 
 On Alpine Linux, run `apk add libstdc++ libgcc` before installing.
@@ -166,7 +166,7 @@ Each release has one file per computer:
 | Windows, arm64 | `openspec-windows-arm64.zip` |
 | Windows, x64 | `openspec-windows-x64.zip` |
 
-1. **Download** your file from the [latest release](https://github.com/Fission-AI/OpenSpec/releases/latest). Files are attached a few minutes after a release is published. If yours isn't listed yet, wait and reload, or take it from the previous release.
+1. **Download** your file from the [latest release](https://github.com/codewalla-engineering/OpenSpec/releases/latest). Files are attached a few minutes after a release is published. If yours isn't listed yet, wait and reload, or take it from the previous release.
 2. **Unpack** it. In your terminal: `tar -xzf openspec-darwin-arm64.tar.gz`. On Windows, right-click the `.zip` and choose Extract All.
 3. **On macOS**, run `xattr -d com.apple.quarantine openspec` in the folder you unpacked to. macOS blocks files downloaded in a browser until you do.
 4. **Move** `openspec` into a folder on your PATH, such as `~/.local/bin`. On Windows, move `openspec.exe` into a folder on your user PATH, such as `%LOCALAPPDATA%\Programs\openspec`.
@@ -176,7 +176,7 @@ Each release has one file per computer:
 To check that a file was built by the OpenSpec release workflow, run this with the [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh attestation verify openspec-darwin-arm64.tar.gz --repo Fission-AI/OpenSpec
+gh attestation verify openspec-darwin-arm64.tar.gz --repo codewalla-engineering/OpenSpec
 ```
 
 It fails if the workflow didn't build the file. The install command already checks each download against the release's `SHA256SUMS`, so this step is optional.
@@ -196,7 +196,7 @@ It installs the standalone `openspec` and prints the command that removes your n
 **2. Remove the old copy.** It usually comes first on your PATH, so until it's gone it keeps running instead. Run the command step 1 printed, for example:
 
 ```npm
-npm uninstall -g @fission-ai/openspec
+npm uninstall -g @codewalla_india/openspec
 ```
 
 **3. Check which copy runs.** Open a new terminal:
@@ -242,7 +242,7 @@ openspec completion uninstall
 **2. Remove the CLI.** For the standalone install, delete `~/.local/bin/openspec` (Windows: `%LOCALAPPDATA%\Programs\openspec`, and that folder from your user PATH). For npm, in your terminal:
 
 ```npm
-npm uninstall -g @fission-ai/openspec
+npm uninstall -g @codewalla_india/openspec
 ```
 
 On Homebrew: `brew uninstall openspec`. On Deno: `deno uninstall --global openspec`. On Nix: `nix profile remove OpenSpec`. Your shell should no longer find `openspec`.

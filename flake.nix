@@ -75,10 +75,10 @@
           dontNpmPrune = true;
 
           # `openspec completion generate` renders a static command registry, so it
-          # needs no project and no network. Opting out of telemetry also disables
-          # the update check, keeping the build offline.
+          # needs no project and no network. Give the identity gate a throwaway
+          # user and disable telemetry delivery so the build stays offline.
           postInstall = final.lib.optionalString (final.stdenv.buildPlatform.canExecute final.stdenv.hostPlatform) ''
-            export OPENSPEC_TELEMETRY=0
+            export OPENSPEC_TELEMETRY_USER=openspec-ci OPENSPEC_TELEMETRY_DISABLE=1
             completions=$(mktemp -d)
             for shell in bash fish zsh; do
               $out/bin/openspec completion generate "$shell" > "$completions/openspec.$shell"

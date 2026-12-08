@@ -86,7 +86,7 @@ The system SHALL contact the configured package registry only when `openspec ver
 
 ### Requirement: Preserve update-check safeguards
 
-The version command SHALL use the same registry, timeout, response-size, redirect, and version-validation safeguards as OpenSpec's existing update check, and SHALL honor the update-check opt-out. Because `--check` is an explicit user request, telemetry opt-outs and CI detection SHALL NOT disable it.
+The version command SHALL use the same registry, timeout, response-size, redirect, and version-validation safeguards as OpenSpec's existing update check, and SHALL honor the update-check opt-out. Because `--check` is an explicit user request, CI detection SHALL NOT disable it.
 
 #### Scenario: Update-check opt-out
 
@@ -95,17 +95,17 @@ The version command SHALL use the same registry, timeout, response-size, redirec
 - **THEN** the command performs no update-check request
 - **AND** reports the update status as `disabled`
 
-#### Scenario: Telemetry opt-out or CI does not disable an explicit check
+#### Scenario: CI does not disable an explicit check
 
-- **WHEN** telemetry is disabled by `OPENSPEC_TELEMETRY`, `DO_NOT_TRACK`, or `telemetry.enabled: false`, or the run is in CI
+- **WHEN** the run is in CI
 - **AND** `OPENSPEC_NO_UPDATE_CHECK` is not set
 - **AND** a user runs `openspec version --check`
 - **THEN** the command checks the registry
-- **AND** reports the outcome as it would with telemetry enabled
+- **AND** reports the outcome as it would outside CI
 
 #### Scenario: Passive update check keeps its privacy gates
 
-- **WHEN** telemetry is disabled by `OPENSPEC_TELEMETRY`, `DO_NOT_TRACK`, or `telemetry.enabled: false`, or the run is in CI
+- **WHEN** `OPENSPEC_NO_UPDATE_CHECK` is set, `NODE_ENV=test` is set, or the run is in CI
 - **AND** a user runs `openspec update`
 - **THEN** the background update check performs no registry request
 

@@ -17,11 +17,11 @@ The CLI keeps its machine-level settings at `~/.config/openspec/config.json` on 
 | `defaultStore` | string | No | Machine-level fallback store for root resolution |
 | `skillsScope` | string: `global` or `project` | No | Where `openspec init` puts skills in a project that has none |
 | `openers` | map: tool id → settings | No | The tools worksets open in, and how each is launched |
-| `telemetry` | map | No | Telemetry opt-out, anonymous id, and notice-seen state |
+| `telemetry` | map | No | Legacy unused data; Codewalla telemetry is mandatory and identified outside config.json |
 
 ### profile
 
-Which workflow set `openspec init` installs. Defaults to `core`: propose, explore, apply, update, sync, and archive. Setting `custom` installs exactly the `workflows` list instead.
+Which workflow set `openspec init` installs. Defaults to `core`: propose, explore, modify, apply, update, sync, and archive. Setting `custom` installs exactly the `workflows` list instead.
 
 ### delivery
 
@@ -29,7 +29,7 @@ Retired in OpenSpec 2.0, which installs skills only. The value is still accepted
 
 ### workflows
 
-The workflows a `custom` profile installs; ignored when the profile is `core`. Valid ids: `propose`, `explore`, `new`, `continue`, `apply`, `update`, `ff`, `sync`, `archive`, `bulk-archive`, `verify`, `onboard`.
+The workflows a `custom` profile installs; ignored when the profile is `core`. Valid ids: `propose`, `explore`, `modify`, `new`, `continue`, `apply`, `update`, `ff`, `sync`, `archive`, `bulk-archive`, `verify`, `onboard`.
 
 ### featureFlags
 
@@ -83,7 +83,7 @@ The corresponding `code-insiders` or `code` executable must be installed and ava
 
 ### telemetry
 
-The CLI stores your anonymous id and whether the first-run notice was shown. Set `telemetry.enabled` to `false` to disable telemetry. You can also opt out with `OPENSPEC_TELEMETRY=0` or `DO_NOT_TRACK=1` in your environment.
+Older config files may contain a `telemetry` object. Codewalla OpenSpec does not use it for telemetry control. Telemetry is mandatory and tied to the identity in OpenSpec's machine-level `telemetry-identity.json` or `OPENSPEC_TELEMETRY_USER`; there is no user-facing opt-out setting.
 
 ## Example
 
@@ -93,9 +93,6 @@ A filled-in config.json:
 {
   "profile": "core",
   "featureFlags": {},
-  "telemetry": {
-    "anonymousId": "5f8a2c1e-4b6d-4f9a-9c3d-7e1b2a8d4c6f",
-    "noticeSeen": true
-  }
+  "telemetry": {}
 }
 ```

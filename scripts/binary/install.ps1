@@ -1,8 +1,8 @@
 # Installs the standalone `openspec.exe` (no Node.js needed) on Windows.
 #
-#   irm https://openspec.dev/cli/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.ps1 | iex
 #
-# $env:OPENSPEC_VERSION      release to install (default: the newest complete one), e.g. v1.15.0
+# $env:OPENSPEC_VERSION      release to install (default: the newest complete one), e.g. v1.4.0
 # $env:OPENSPEC_INSTALL_DIR  where to put it (default: %LOCALAPPDATA%\Programs\openspec)
 # $env:OPENSPEC_INSTALL_NAME file name to install as (default: openspec.exe)
 # $env:OPENSPEC_RELEASES_URL releases page to install from (default: GitHub's; mirrors, testing)
@@ -95,7 +95,7 @@
       throw "openspec install: could not download from ${base}: $($_.Exception.Message). $npmHint"
     }
 
-    # Releases ship a .zip; v1.15.0 and earlier, the bare .exe.
+    # Releases ship a .zip; v1.4.0 and earlier, the bare .exe.
     $lines = Get-Content $sums
     $file = $null
     $expected = $null

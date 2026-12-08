@@ -1,9 +1,9 @@
 #!/bin/sh
 # Installs the standalone `openspec` binary (no Node.js needed) on Linux or macOS.
 #
-#   curl -fsSL https://openspec.dev/cli/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/codewalla-engineering/OpenSpec/main/scripts/binary/install.sh | sh
 #
-# OPENSPEC_VERSION      release to install (default: the newest complete one), e.g. v1.15.0
+# OPENSPEC_VERSION      release to install (default: the newest complete one), e.g. v1.4.0
 # OPENSPEC_INSTALL_DIR  where to put it (default: ~/.local/bin)
 # OPENSPEC_INSTALL_NAME file name to install as (default: openspec)
 # OPENSPEC_RELEASES_URL releases page to install from (default: GitHub's; mirrors, testing)
@@ -142,7 +142,7 @@ main() {
     download "$base/SHA256SUMS" "$tmp/SHA256SUMS" || fail "could not download $base/SHA256SUMS; $npm_hint"
   fi
 
-  # Releases ship a .tar.gz; v1.15.0 and earlier, the bare binary.
+  # Releases ship a .tar.gz; v1.4.0 and earlier, the bare binary.
   file="$asset.tar.gz"
   expected=$(awk -v f="$file" '$2 == f { print $1 }' "$tmp/SHA256SUMS")
   if [ -z "$expected" ]; then

@@ -447,11 +447,11 @@ You can always go back:
 </details>
 
 <details>
-<summary><strong>Telemetry</strong> – OpenSpec collects anonymous usage stats (opt-out: <code>OPENSPEC_TELEMETRY=0</code>)</summary>
+<summary><strong>Telemetry</strong> – Codewalla OpenSpec collects mandatory identified usage analytics</summary>
 
-We collect only command names and version to understand usage patterns. No arguments, paths, content, or PII. Automatically disabled in CI.
+Telemetry is tied to your Codewalla email or username and includes command and workflow events with sanitized metadata. Interactive setup prompts for identity. CI runners should set <code>OPENSPEC_TELEMETRY_USER</code> or pre-provision the identity file.
 
-**Opt-out:** `export OPENSPEC_TELEMETRY=0` or `export DO_NOT_TRACK=1`
+There is no user-facing telemetry opt-out.
 
 </details>
 

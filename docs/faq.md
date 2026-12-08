@@ -132,7 +132,7 @@ OpenSpec works best with high-reasoning models. The README recommends models lik
 
 ### Does OpenSpec collect data?
 
-It collects anonymous usage stats: command names and version only. No arguments, paths, content, or personal data, and it's off automatically in CI. Opt out with `export OPENSPEC_TELEMETRY=0` or `export DO_NOT_TRACK=1`.
+It collects mandatory usage analytics tied to your Codewalla email or username, including command and workflow events with sanitized metadata. It is not anonymous and has no user-facing opt-out. Interactive `openspec init` and `openspec update` can prompt for identity; CI runners should set `OPENSPEC_TELEMETRY_USER` or pre-provision `~/.config/openspec/telemetry-identity.json`.
 
 ### How do I upgrade?
 

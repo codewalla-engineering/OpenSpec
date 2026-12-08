@@ -5,24 +5,26 @@
 This spec defines how OpenSpec resolves, reads, and writes user-level global configuration. It governs the `src/core/global-config.ts` module, which provides the foundation for storing user preferences, feature flags, and settings that persist across projects. The spec ensures cross-platform compatibility by following XDG Base Directory Specification with platform-specific fallbacks, and guarantees forward/backward compatibility through schema evolution rules.
 ## Requirements
 ### Requirement: Global configuration storage
-The system SHALL store global configuration in `~/.config/openspec/config.json`, including telemetry state with `anonymousId` and `noticeSeen` fields.
+The system SHALL store global configuration in `~/.config/openspec/config.json` on Unix-like systems or the platform-equivalent config location. The system SHALL NOT create or use upstream anonymous telemetry state in `config.json`; Codewalla telemetry identity is stored separately. Legacy telemetry objects in existing config files MAY be preserved as inert unknown data.
 
 #### Scenario: Initial config creation
 - **WHEN** no global config file exists
-- **AND** the first telemetry event is about to be sent
-- **THEN** the system creates `~/.config/openspec/config.json` with telemetry configuration
+- **AND** global configuration is saved
+- **THEN** the system creates `config.json` in the global configuration directory
+- **AND** the new file is not required to contain a `telemetry` object
 
-#### Scenario: Telemetry config structure
-- **WHEN** reading or writing telemetry configuration
-- **THEN** the config contains a `telemetry` object with `anonymousId` (string UUID) and `noticeSeen` (boolean) fields
+#### Scenario: Legacy telemetry config is inert
+- **WHEN** an existing config file contains a legacy `telemetry` object
+- **THEN** the object does not control telemetry behavior
+- **AND** the system does not use `anonymousId`, `noticeSeen`, or `telemetry.enabled` from it
 
 #### Scenario: Config file format
 - **WHEN** storing configuration
 - **THEN** the system writes valid JSON that can be read and modified by users
 
 #### Scenario: Existing config preservation
-- **WHEN** adding telemetry fields to an existing config file
-- **THEN** the system preserves all existing configuration fields
+- **WHEN** saving an existing config file
+- **THEN** the system preserves existing configuration fields that remain in the saved configuration object
 
 ### Requirement: Global Config Directory Path
 
